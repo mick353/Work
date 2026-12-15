@@ -184,6 +184,11 @@ export function Dashboard({
   const recentPart=modules.find(m=>m.id===place?.id && place.version===manifest.version && place.heading===m.sections[place.part]?.heading && !progress[m.id]?.lessonRead && !masteryState(progress[m.id],m.scenarios.length).mastered);
   const suggestedModule = recentPart ?? modules.find((module) => module.id === mostRecentUnfinishedId) ?? unfinishedInProgress[0] ?? nextModule;
   const resuming = !!recentPart || hasMeaningfulProgress(progress[suggestedModule.id]);
+  const continueCourse = () => {
+    if (courseComplete) return navigate("results");
+    if (recentPart && place) return openPart(recentPart.id, place.part, navigate);
+    navigate(`module:${suggestedModule.id}`);
+  };
   const reviewAvailable = !courseComplete && dueCount > 0;
   const reviewBatchSize = Math.min(dueCount, REVIEW_SESSION_SIZE);
   const mainActionLabel = courseComplete
@@ -229,7 +234,7 @@ export function Dashboard({
             </li>
           </ul>
           <div className="button-row">
-            <button className="primary" onClick={() => recentPart&&place ? openPart(recentPart.id,place.part,navigate) : navigate(courseComplete ? "results" : `module:${suggestedModule.id}`)}>
+            <button className="primary" onClick={continueCourse}>
               {mainActionLabel}
               <ChevronRight size={18} aria-hidden="true" />
             </button>
@@ -317,7 +322,7 @@ export function Dashboard({
               </>
             ) : (
               <>
-                <button className="primary" onClick={() => navigate(`module:${suggestedModule.id}`)}>
+                <button className="primary" onClick={continueCourse}>
                   {mainActionLabel} <ChevronRight size={18} aria-hidden="true" />
                 </button>
                 {reviewAvailable && (

@@ -188,6 +188,12 @@ try{
   await l.locator(".lesson-section mark").waitFor();
   test(await l.getByRole("button",{name:/Resume reading:/}).count()===1,"resume reading anchor available");
   test((await l.locator(".lesson-tools summary").first().innerText()).includes("Bookmarked"),"bookmark survives reload");
+  for (const area of [".hero", ".next-step"]) {
+    await l.evaluate(()=>location.hash="dashboard");
+    await l.locator(area).getByRole("button",{name:"Continue Section 2",exact:true}).click();
+    await l.waitForFunction(()=>document.activeElement?.closest(".lesson-section")?.id === "s-discovery-2");
+    test(true, area+" resumes and focuses the saved lesson part");
+  }
   await l.evaluate(()=>location.hash="results");
   await l.locator(".results-page>.personal summary").first().click();
   await l.getByLabel("What will I do differently?").fill("Review the baseline");
