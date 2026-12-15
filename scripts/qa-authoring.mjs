@@ -277,8 +277,14 @@ const networkRequests = [];
 page.on("console", (message) => { if (message.type() === "error") consoleErrors.push(message.text()); });
 page.on("request", (request) => { if (/^https?:/i.test(request.url())) networkRequests.push(request.url()); });
 
-await page.goto(pathToFileURL(studioFile).href);
-await page.waitForSelector(".studio-shell");
+// The load event can precede the asynchronous draft recovery. Counting
+// templates during the opening screen gives a false zero on slower machines.
+async function openWorkshop(target) {
+  await target.goto(pathToFileURL(studioFile).href);
+  await target.locator(".studio-shell .template-grid").waitFor({state:"visible"});
+}
+
+await openWorkshop(page);
 check("Course Workshop opens as a local standalone file", await page.title() === "Course Workshop — Product Practice");
 await page.keyboard.press("Tab");
 check("The skip link is the first keyboard stop on initial load", await page.evaluate(() => document.activeElement?.classList.contains("skip-link") === true));
@@ -380,7 +386,7 @@ check("A review issue opens and focuses its exact field", await page.evaluate(()
 
 const sectionNavigationContext = await browser.newContext();
 const sectionNavigationPage = await sectionNavigationContext.newPage();
-await sectionNavigationPage.goto(pathToFileURL(studioFile).href);
+await openWorkshop(sectionNavigationPage);
 await sectionNavigationPage.getByRole("button", { name: /Teach/ }).click();
 await sectionNavigationPage.getByRole("button", { name: "Add course section" }).click();
 check("Adding a section opens the newly created section immediately with a fresh internal id", /Section 2 of 2/i.test(await sectionNavigationPage.locator(".stage-switcher").innerText()) && (await sectionNavigationPage.getByLabel("Stable section id").inputValue()) === "stage-2");
@@ -399,7 +405,7 @@ const templateProfileDetails = [];
 for (const templateTitle of ["Product Management Fundamentals", "Closure Reports"]) {
   const templateContext = await browser.newContext();
   const templatePage = await templateContext.newPage();
-  await templatePage.goto(pathToFileURL(studioFile).href);
+  await openWorkshop(templatePage);
   await templatePage.locator(".template-grid article").filter({ hasText: templateTitle }).getByRole("button", { name: "Clone as new course" }).click();
   await templatePage.waitForSelector("text=Created a separate draft from");
   await templatePage.locator(".desktop-step-nav button").filter({ hasText: "Review & export" }).click();
@@ -437,7 +443,7 @@ check("Every maintained course template satisfies the Workshop profile before fr
 
 const blankReplacementContext = await browser.newContext();
 const blankReplacementPage = await blankReplacementContext.newPage();
-await blankReplacementPage.goto(pathToFileURL(studioFile).href);
+await openWorkshop(blankReplacementPage);
 await blankReplacementPage.locator(".template-grid article").filter({ hasText: "Product Management Fundamentals" }).getByRole("button", { name: "Clone as new course" }).click();
 await blankReplacementPage.waitForSelector("text=Created a separate draft from Product Management Fundamentals");
 await blankReplacementPage.getByRole("button", { name: /How it works/ }).click();
@@ -465,7 +471,7 @@ await blankReplacementContext.close();
 
 const metadataReplacementContext = await browser.newContext();
 const metadataReplacementPage = await metadataReplacementContext.newPage();
-await metadataReplacementPage.goto(pathToFileURL(studioFile).href);
+await openWorkshop(metadataReplacementPage);
 await metadataReplacementPage.getByRole("button", { name: /Course setup/ }).click();
 await metadataReplacementPage.getByLabel("Status").selectOption("in-development");
 await metadataReplacementPage.getByRole("button", { name: /How it works/ }).click();
@@ -484,8 +490,8 @@ await metadataReplacementContext.close();
 
 const corruptStorageContext = await browser.newContext();
 const corruptStoragePage = await corruptStorageContext.newPage();
-await corruptStoragePage.goto(pathToFileURL(studioFile).href);
-await corruptStoragePage.waitForTimeout(400);
+await openWorkshop(corruptStoragePage);
+await corruptStoragePage.waitForSelector("text=Saved in this browser");
 await corruptStoragePage.evaluate(async () => {
   await new Promise((resolve, reject) => {
     const request = indexedDB.deleteDatabase("product-practice-course-workshop");
@@ -537,7 +543,7 @@ await corruptStorageContext.close();
 
 const recoveryContext = await browser.newContext();
 const recoveryPage = await recoveryContext.newPage();
-await recoveryPage.goto(pathToFileURL(studioFile).href);
+await openWorkshop(recoveryPage);
 await recoveryPage.locator(".template-grid article").filter({ hasText: "Closure Reports" }).getByRole("button", { name: "Clone as new course" }).click();
 await recoveryPage.locator(".operation-overlay").waitFor({ state: "hidden" });
 await recoveryPage.waitForSelector("text=Saved in this browser");
@@ -553,7 +559,7 @@ const featureContext = await browser.newContext({ acceptDownloads: true, viewpor
 const featurePage = await featureContext.newPage();
 const featureErrors = [];
 featurePage.on("console", (message) => { if (message.type() === "error") featureErrors.push(message.text()); });
-await featurePage.goto(pathToFileURL(studioFile).href);
+await openWorkshop(featurePage);
 const pmTemplate = featurePage.locator(".template-grid article").filter({ hasText: "Product Management Fundamentals" });
 check("Published Product Management is offered as an editable template", await pmTemplate.count() === 1);
 const cloneClick = pmTemplate.getByRole("button", { name: "Clone as new course" }).click();
@@ -702,7 +708,7 @@ const pdfContext = await browser.newContext({ viewport: { width: 1280, height: 9
 const pdfPage = await pdfContext.newPage();
 const pdfErrors = [];
 pdfPage.on("console", (message) => { if (message.type() === "error") pdfErrors.push(message.text()); });
-await pdfPage.goto(pathToFileURL(studioFile).href);
+await openWorkshop(pdfPage);
 await pdfPage.getByRole("button", { name: /Media & source deck/ }).click();
 await pdfPage.locator('.media-import-actions input[accept*="pdf"]').setInputFiles({ name: "source-deck.pdf", mimeType: "application/pdf", buffer: minimalPdf() });
 await pdfPage.waitForSelector(".slide-editor");
