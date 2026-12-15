@@ -141,7 +141,9 @@ try{
   const deck=(await draft()).package.content;
   test(deck.slides.find(s=>s.n===98).stage==="thinking"&&JSON.stringify(deck.modules[0].sections)===JSON.stringify(start.package.content.modules[0].sections),"Slide reassignment preserves lesson citations");
   await click(p,"Edit slide 98");
-  test(await p.locator("#slide-editor-97[open]").isVisible(),"Jump beyond first 20 slides");
+  const opened=p.locator("#slide-editor-97[open] > summary:focus");
+  await opened.waitFor({state:"visible"});
+  test((await opened.locator("span").textContent())==="Slide 98","Jump beyond first 20 slides and focus the requested heading");
   await click(p,"Undo");
   const l=await ctx.newPage();
   await l.goto(learner+"#settings");

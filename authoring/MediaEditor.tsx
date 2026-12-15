@@ -67,6 +67,18 @@ export function MediaEditor({ entry, setEntry, setMessage }: Props) {
   const [deckStage, setDeckStage] = useState(entry.content.modules[0]?.id ?? "");
   const [deckSource, setDeckSource] = useState(entry.content.sources.find(sourceIsRegistered)?.id ?? "");
   const [visibleSlideCount, setVisibleSlideCount] = useState(20);
+  const [slideTarget,openSlide] = useState<number|null>(null);
+  // Focus only after React has committed the requested page of slides.
+  useLayoutEffect(()=>{
+    if(slideTarget===null)return;
+    const el=document.getElementById("slide-editor-"+slideTarget) as HTMLDetailsElement|null;
+    if(el){
+      el.open=true;
+      el.querySelector("summary")?.focus({preventScroll:true});
+      el.scrollIntoView({block:"center"});
+    }
+    openSlide(null);
+  },[slideTarget]);
   const assets = entry.content.assets ?? [];
 
   useEffect(() => {
@@ -197,10 +209,7 @@ export function MediaEditor({ entry, setEntry, setMessage }: Props) {
         </div>
         {entry.content.slides.length>0 && <SlideBrowser key={entry.content.slides.length} entry={entry} change={slides=>setEntry(current=>withSlideRanges(current,slides,current.content.assets??[]))} open={index=>{
           setVisibleSlideCount(n=>Math.max(n,index+1));
-          requestAnimationFrame(()=>{
-            const el=document.getElementById("slide-editor-"+index) as HTMLDetailsElement|null;
-            if(el){el.open=true;el.querySelector("summary")?.focus();el.scrollIntoView({block:"center"});}
-          });
+          openSlide(index);
         }}/>}
         <div className="asset-summary"><strong>{entry.content.slides.length}</strong><span>slides</span><strong>{megabytes(assets)}</strong><span>MB embedded media</span></div>
         {entry.content.slides.length > 20 && <div className="slide-render-status" role="status"><span>Showing {Math.min(visibleSlideCount, entry.content.slides.length)} of {entry.content.slides.length} slides</span><small>Slides are revealed in batches to keep large decks responsive.</small></div>}
