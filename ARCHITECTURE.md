@@ -49,14 +49,14 @@ Two tiers, and the split matters:
 
 | Scope | Key shape | Examples |
 |---|---|---|
-| **Per package** | `product-practice-v2:<packageId>:<key>` | progress, review schedule, capstone drafts, study days, question history |
-| **Per person** | `product-practice-v2:<key>` | theme, shuffle salt, sidebar group state, active package id |
+| **Per package** | `product-practice-v2:<packageId>:<key>` | progress, flashcard schedule, capstone drafts, journal, study days, question history |
+| **Shared across courses** | `product-practice-v2:<key>` | theme, reading preferences (`reading-style`), shuffle salt, sidebar group state, active package id |
 
-Person-level settings sit outside any package on purpose: re-randomising someone's answer order because they opened a different course would be pointless churn.
+Shared settings belong to the site in this browser profile, not to a signed-in account. Switching courses keeps the reading preferences and the seed used to order answers.
 
 `storageKey()` in `lib.ts` applies the namespace. `readStored` / `writeStored` guard against quota errors and private-mode failures rather than throwing. Data written before namespacing existed migrates on first load rather than presenting as a reset.
 
-Each package namespace also records the course content version. If learning data exists against a different or previously unrecorded version, a native modal asks the learner to keep it or start that package fresh. The fresh route clears only `product-practice-v2:<packageId>:` keys and then records the current version; person-level settings and other packages remain untouched.
+Each package namespace also records the course content version. If learning data exists against a different or previously unrecorded version, a native modal asks the learner to keep it or start that package fresh. The fresh route clears only `product-practice-v2:<packageId>:` keys and then records the current version; shared settings and other packages remain untouched.
 
 **Backups** are JSON, named `pp-<packageId>-<YYYY-MM-DD>-<HHMM>[-before-reset].json` in local time. Restore rejects a malformed file rather than clearing progress — there is a QA check for that specific failure.
 
@@ -119,7 +119,7 @@ The repository ZIP is an output boundary, not a repository mutation. It carries 
 
 | Concern | File | Note |
 |---|---|---|
-| Seeded option shuffling | `lib.ts` | Mulberry32 seeded from question id + per-install salt. Stable per person, different between people. |
+| Seeded option shuffling | `lib.ts` | Mulberry32 seeded from question id + per-install salt. Stable for a given question and browser seed. |
 | Spaced repetition | `lib.ts` | SM-2. Ease, interval, lapses, due date. |
 | Error-driven recall | `recall.ts` | A wrong answer brings forward cards covering it. Moves the **due date only** — never ease or lapse count, because rating a card the learner has not seen would corrupt it. |
 | Mastery rules | `state.ts` | ≥75% on the knowledge check + every scored scenario correct. The reading/reflection tick is a separate learner study record. |
@@ -175,7 +175,7 @@ Use `qa-report.json` as the result for a run. The suite's shuffled-question path
 
 Why the learning design is shaped the way it is. Read before changing any of it.
 
-**A course is a package, not the whole product.** Each package carries a manifest and owns its own storage namespace — the shape SCORM and cmi5 both settled on. Flat top-level content arrays would give two courses one progress record, one review queue and one results page between them, so finishing one would read as partly finishing the other. Person-level settings (theme, shuffle salt, sidebar state) deliberately sit outside any package, because re-randomising someone's option order for opening a different course would be pointless churn.
+**A course is a package, not the whole product.** Each package carries a manifest and owns its own storage namespace — the shape SCORM and cmi5 both settled on. Flat top-level content arrays would give two courses one progress record, one review queue and one results page between them, so finishing one would read as partly finishing the other.
 
 **Every optional section can be absent.** Closure Reports has no source deck; Product Management Fundamentals has no worked example document. Each optional section carries an empty state naming what is missing and confirming the rest still works, and navigation hides destinations a package does not fill. Code must not index `[0]` on a content array a smaller package leaves empty.
 
@@ -183,7 +183,7 @@ Why the learning design is shaped the way it is. Read before changing any of it.
 
 **Answer options are shuffled per learner, and should be comparable in length.** The permutation is seeded from the question id plus a per-install salt: stable for one person across reloads, different between people. Length matters as much as position — a key that is reliably the longest option makes "click the longest answer" a winning strategy regardless of shuffling. The suite fails the build if that strategy scores above 40%.
 
-**Body copy is set to a measure, not to the container.** A `ch`-based measure applies to running text only — tables and artefacts deliberately break out, because a table is scanned rather than read. The QA suite fails the build if any view drifts outside 45–80 characters.
+**Body copy is set to a measure, not to the container.** A `ch`-based measure applies to running text only — tables and artefacts deliberately break out, because a table is scanned rather than read. QA samples prose at the default reading settings. Learners can adjust text size, line length and spacing in Settings. See [the measurement rules](STANDARDS.md#5-layout-and-typography).
 
 **Section length is computed, never typed.** `stageMinutes()` derives it from word count plus an allowance per question, so the figure moves when the content does. Hand-typed values drift from the content and cannot be trusted once a section is edited.
 

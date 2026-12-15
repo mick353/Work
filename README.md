@@ -56,11 +56,16 @@ If you are an AI agent picking this up cold: read AUTHORING.md end to end before
 
 **For trainers creating a course:** <https://mick353.github.io/Work/course-workshop/>. Follow the quick start or try the fictional **worked mini-course**. Open [Help & guidance](COURSE-WORKSHOP.md#help-inside-workshop) on any screen for examples, searchable offline instructions and help with the current draft’s export requirements. A trainer can start blank or safely clone a maintained course, edit its content and additional questions, import a PDF/image source deck and course-section visuals, use the live learner reference and full preview, then export one learner course. Drafts remain in that browser; using the published tool does not add anything to the learner site.
 
-**On your phone:** open that link, then add it to your home screen — *Share → Add to Home Screen* on iOS, or *⋮ → Install app* on Android. It installs with its own icon, opens without browser chrome, and works offline afterwards.
+**On your phone:** open the [learner site](https://mick353.github.io/Work/), then add it to your home screen — *Share → Add to Home Screen* on iOS, or *⋮ → Install app* on Android. It installs with its own icon, opens without browser chrome, and works offline afterwards.
 
 **Anywhere else:** download **`Product-Management-Learning-System.html`** and open it in any modern browser. That one file is everything — both courses, all 98 slides, no installation, no server, no network. It works from a USB stick, an email attachment or a network share.
 
-Learner progress is stored in the browser's local storage and is not transmitted by the application. When a course version changes, the player asks whether to keep that course's saved work or start it fresh. Course Workshop drafts use a separate local IndexedDB store so decks and images fit; portable draft v2 files carry stable identity and revision metadata. There is no account, login, application server or telemetry. Locally entered learner answers and trainer-authored material can still contain personal, sensitive or internal information, so downloaded backups and draft files must be handled appropriately. Progress and drafts do **not** follow you between machines—use **Settings → Download a backup** for learner progress and **Save/share draft** in Course Workshop for authoring work.
+**Moving to another device or handing over a course?** Nothing syncs automatically between browsers.
+
+- **Learners:** choose **Settings → Download backup** to take your course progress with you. When the course version changes, the player asks whether to keep that course’s saved work or start fresh.
+- **Trainers:** choose **Save/share draft** to take the editable course, including images and slides. [Send review notes separately](COURSE-WORKSHOP.md#review-and-handover) if another trainer is taking over.
+
+The player uses local storage for progress. Workshop uses a separate IndexedDB store for drafts and media. Neither app sends this work to a server or requires an account. Treat downloaded files as carefully as the personal or internal material they contain.
 
 The recommended loop:
 

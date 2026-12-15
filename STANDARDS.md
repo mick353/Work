@@ -88,7 +88,7 @@ Contrastive definition — "an ownership model, not merely software" — states 
 
 | Measure | Bound |
 |---|---|
-| Line length | **45–80 characters** at every width; longest measured must be ≤ 80 |
+| Default line length | Target 45–80 characters where space permits. QA estimates a maximum of 80 for the responsive Closure Reports sample; the Product Management prose sample requires a median of 45–78 and maximum of 82. These checks use default reading settings. |
 | Prose measure | `--measure: 58ch`, applied to running text only |
 | Tables and artefacts | Deliberately break out of the measure — a table is scanned, not read |
 | Horizontal overflow | None at every exercised width |
@@ -149,7 +149,7 @@ The automated scan and the project-specific checks are regression gates, not a c
 | Workshop media | PNG/JPEG/WebP only; declared type and binary signature must match; 50 MB per selected source, 150 PDF pages, 1,600 px maximum edge, 80 MB embedded-data ceiling, alternative text required |
 | Workshop source URL | Credential-free HTTPS direct to substantive public content; database/index records such as PubMed and blog-only commentary are blocked; a human still checks authority, claim support, currency, jurisdiction and teaching value |
 | Workshop release record | Named reviewer/approver roles and scope; SHA-256 bound to exact canonical package JSON; retained under the installed course version |
-| Pages size budget | `500 KB + 32 KB per stage` — scales with content, so ordinary authoring does not fail it |
+| Pages size budget | The learner HTML must stay below 500 KiB for the shell + 96 KiB for embedded branding + 32 KiB per section across all courses. |
 | Workshop size budget | 12 MB self-contained build ceiling; crossing it requires an explicit template/media architecture decision |
 | Service worker cache | Stamped with a hash of the built HTML |
 | Console | Zero uncaught page or console errors across every view |
@@ -160,17 +160,20 @@ The automated scan and the project-specific checks are regression gates, not a c
 
 ## 9. State and storage
 
-| Scope | Key shape |
+| Scope | Storage and contents |
 |---|---|
-| Per package | `product-practice-v2:<packageId>:<key>` — progress, reviews, drafts, study days, item stats |
-| Per person | `product-practice-v2:<key>` — theme, shuffle salt, sidebar state, active package |
-| Workshop preview | Isolated test prefix; preview and fresh-test sessions must not overwrite learner progress. |
+| Per package | `product-practice-v2:<packageId>:<key>` — progress, flashcard schedule, learner drafts, journal, study days, attempts and question statistics |
+| Shared across courses on the same site and browser profile | `product-practice-v2:<key>` — theme, `reading-style` (text size, line length and spacing), shuffle salt, sidebar state and active package |
+| Workshop preview | `workshop-preview:<previewKey>:` isolates test sessions from saved learner progress. |
 | Course Workshop | IndexedDB `product-practice-course-workshop` / `drafts` / `current` plus indexed course copies, named checkpoints and rolling per-draft history; smaller drafts may also use `product-practice:course-workshop:draft-v2` |
+| Workshop editing | `workshop-place:<draftId>` records the last available field in local storage. Undo/redo covers up to 25 content edits in memory only. It cannot restore release approval. |
+| Workshop review list | IndexedDB catalogue `library:v1` stores `reviewLog` on the review checkpoint. Deleting that checkpoint deletes its comments, responses and resolution status. Neither draft JSON nor learner exports include this discussion. See [Review and handover](COURSE-WORKSHOP.md#review-and-handover). |
 
 | Property | Rule |
 |---|---|
 | Backup filename | `pp-<packageId>-<YYYY-MM-DD>-<HHMM>[-before-reset].json`, local time |
-| Backup contents | Progress, drafts, review scheduling — round-trips through wipe and restore |
+| Learner backup | Includes course progress, practice history, flashcard scheduling, learner drafts, rubric, study days and journal. The backup must restore this work after a reset. It does not transfer reading preferences or Workshop data. |
+| Reading preferences | Switching or resetting a course preserves these settings. **Settings → Reset reading preferences** restores the reading defaults without changing progress. |
 | Malformed backup | Rejected; must not clear existing progress |
 | Reset | Backup is offered and optional; clearing the option warns that nothing will be saved |
 | Package switch | Full page reload — storage keys are namespaced and a reload re-reads all of them |
