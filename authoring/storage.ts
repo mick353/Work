@@ -33,12 +33,31 @@ export async function readBrowserDraft(): Promise<unknown | undefined> {
   }
 }
 
-export async function writeBrowserDraft(draft: AuthoringDraft): Promise<void> {
+export class DraftConflict extends Error {}
+
+export function savedRevision(value: unknown): string {
+  if (!value) return "empty";
+  const record = value as AuthoringDraft;
+  return record.saveToken ?? ("legacy:" + record.savedAt);
+}
+
+// Read and compare in the same read/write transaction. A second tab cannot
+// slip a write between checking the previous revision and replacing it.
+export async function writeBrowserDraft(draft: AuthoringDraft, expected: string): Promise<void> {
   const database = await openDatabase();
   try {
     await new Promise<void>((resolve, reject) => {
       const transaction = database.transaction(STORE, "readwrite");
-      transaction.objectStore(STORE).put(draft, CURRENT);
+      const store = transaction.objectStore(STORE);
+      const read = store.get(CURRENT);
+      read.onsuccess = () => {
+        if (savedRevision(read.result) !== expected) {
+          reject(new DraftConflict());
+          transaction.abort();
+          return;
+        }
+        store.put(draft, CURRENT);
+      };
       transaction.oncomplete = () => resolve();
       transaction.onerror = () => reject(transaction.error ?? new Error("Browser draft could not be saved."));
       transaction.onabort = () => reject(transaction.error ?? new Error("Browser draft save was interrupted."));

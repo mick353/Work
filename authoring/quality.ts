@@ -1,4 +1,5 @@
 import type { Question, TrainingPackage } from "../src/package-model";
+import { calendarDate } from "./integrity";
 import { validateTrainingPackage } from "../src/package-validation";
 import { packageForExport } from "./draft";
 import { workshopQualityProfile } from "../src/course-quality-profiles";
@@ -128,8 +129,8 @@ export function evaluateCourse(source: TrainingPackage): AuthoringIssue[] {
     }
   }
 
-  if (entry.manifest.status === "available" && !entry.manifest.reviewed.trim()) {
-    add({ severity: "error", area: "review", targetId: "manifest-reviewed", title: "Add the content review date", detail: "Record the completed content review before releasing the course as Available." });
+  if (entry.manifest.status === "available" && !calendarDate(entry.manifest.reviewed)) {
+    add({ severity: "error", area: "review", targetId: "manifest-reviewed", title: "Add the content review date", detail: "Use a real date such as 21 August 2026 or 2026-08-21." });
   }
 
   if (!entry.content.sources.length) {
@@ -139,8 +140,8 @@ export function evaluateCourse(source: TrainingPackage): AuthoringIssue[] {
     if (!sourceItem.id.trim() || !sourceItem.title.trim() || !sourceItem.publisher.trim() || !sourceItem.note.trim()) {
       add({ severity: "error", area: "setup", targetId: `source-${index}-title`, title: `Complete source ${index + 1}`, detail: "Each source needs an id, title, publisher and note explaining how it is used." });
     }
-    if (!sourceItem.checked?.trim()) {
-      add({ severity: "warning", area: "setup", targetId: `source-${index}-checked`, title: `Record when source ${index + 1} was checked`, detail: "A verification date makes future review and version decisions possible." });
+    if (!calendarDate(sourceItem.checked ?? "")) {
+      add({ severity: "warning", area: "setup", targetId: `source-${index}-checked`, title: `Record when source ${index + 1} was checked`, detail: "Use a date such as 21 August 2026 after verifying the source." });
     }
     const referenceProblem = learnerReferenceProblem(sourceItem.url);
     if (referenceProblem) {
@@ -148,6 +149,17 @@ export function evaluateCourse(source: TrainingPackage): AuthoringIssue[] {
     }
   }
 
+  if (entry.manifest.id === "new-course") add({severity:"error",area:"setup",targetId:"manifest-id",title:"Choose a unique course id", detail:"Give this course its own identity before sharing it."});
+  const verifyLinks = (refs: import("../src/package-model").SourceReference[] = [], pending?: string) =>
+    Boolean(pending || refs.some(ref => ref.removedSlides?.length || ref.slideNumbers?.some(n => {
+      const asset = entry.content.slides.find(slide => slide.n === n)?.assetId;
+      const source = entry.content.assets?.find(a => a.id === asset)?.sourceId;
+      return source && source !== ref.sourceId;
+    })));
+  const badTable = (table?: import("../src/package-model").LessonTable) => table && (
+    !table.head.length || table.head.some(cell => !cell.trim()) || !table.rows.length ||
+    table.rows.some(row => row.length !== table.head.length || !row.some(cell => cell.trim()))
+  );
   const allQuestionIds: string[] = [];
   const sectionIds = new Map<string, number>();
   entry.content.modules.forEach((stage) => sectionIds.set(stage.id, (sectionIds.get(stage.id) ?? 0) + 1));
@@ -170,6 +182,8 @@ export function evaluateCourse(source: TrainingPackage): AuthoringIssue[] {
       add({ severity: "error", area: "stages", stageId: stage.id, targetId: `stage-${stage.id}-section-0-body`, title: `${stageLabel} is still a stub`, detail: `${bodyWords} of the minimum ${profile.minimumStageBodyWords} body words are present.` });
     }
     stage.sections.forEach((section, index) => {
+      if (verifyLinks(section.sourceReferences)) add({ severity: "error", area:"stages", stageId:stage.id, targetId:`stage-${stage.id}-section-${index}-source`, title:stageLabel + ", lesson " + (index + 1) + " needs a citation review", detail:"A cited page was removed or belongs to another source. Check the locator, then select and confirm the right slides." });
+      if (badTable(section.table)) add({severity:"error", area:"stages",stageId:stage.id,targetId:`stage-${stage.id}-section-${index}-format`,title:stageLabel + ", lesson " + (index + 1) + " has an incomplete table",detail:"Give every column a heading and every row the same number of cells, or remove the table."});
       if (!section.heading.trim() || !section.body.trim()) {
         add({ severity: "error", area: "stages", stageId: stage.id, targetId: `stage-${stage.id}-section-${index}-heading`, title: `${stageLabel}, section ${index + 1} is incomplete`, detail: "Every lesson section needs a heading and an explanation." });
       }
@@ -238,7 +252,7 @@ export function evaluateCourse(source: TrainingPackage): AuthoringIssue[] {
 
   for (const question of entry.content.supplementaryQuestions) {
     allQuestionIds.push(question.id);
-    questionTextIssues(question, `Supplementary question ${question.id}`, "supports", question.moduleId, add);
+    questionTextIssues(question, `Supplementary question ${question.id}`, "stages", question.moduleId, add);
   }
   if (new Set(allQuestionIds).size !== allQuestionIds.length) {
     add({ severity: "error", area: "review", targetId: "review-checks", title: "Question ids are not unique", detail: "Every question, scenario and diagnostic item needs a unique id across the course." });
@@ -274,15 +288,18 @@ export function evaluateCourse(source: TrainingPackage): AuthoringIssue[] {
 
   if (!entry.content.fieldGuide.length) add({ severity: "note", area: "advanced", targetId: "advanced-field-guide", title: "No field guide is included", detail: "This is optional; lesson and support content remain available through search and the complete guide." });
   entry.content.fieldGuide.forEach((guide, index) => {
+    if (verifyLinks(guide.sourceReferences, guide.pendingSlides)) add({severity:"error",area:"advanced",targetId:"guide-" + index,title:"Check citations in " + (guide.title || "field guide entry " + (index+1)),detail:"Review the slide selections and confirm revised references."});
     if (!guide.id.trim() || !guide.title.trim() || !guide.summary.trim() || !guide.items.length || guide.items.some((item) => !item.term.trim() || !item.detail.trim())) {
       add({ severity: "error", area: "advanced", targetId: "advanced-field-guide", title: `Complete field-guide entry ${index + 1}`, detail: "A guide entry needs its identity, summary and at least one complete term-detail pair." });
     }
   });
   entry.content.divergences.forEach((item, index) => {
+    if (item.pendingSlides) add({severity:"error",area:"advanced",targetId:"difference-" + index,title:"Review the source reference for " + item.topic,detail:"Confirm the revised locator."});
     if (!item.id.trim() || !item.topic.trim() || !item.deck.trim() || !item.here.trim() || !item.why.trim()) add({ severity: "error", area: "advanced", targetId: "advanced-source-differences", title: `Complete source difference ${index + 1}`, detail: "State the topic, source position, course position and reason for the difference." });
   });
   if (!entry.content.exemplars.length) add({ severity: "note", area: "advanced", targetId: "advanced-exemplars", title: "No worked document is included", detail: "Add one if the course teaches learners to produce a formal artefact." });
   entry.content.exemplars.forEach((item, index) => {
+    if (item.sections.some(s => badTable(s.table))) add({severity:"error",area:"advanced",targetId:"advanced-exemplars",title:"Check the table in " + item.title,detail:"Complete the headings and rows or remove the empty table."});
     if (!item.id.trim() || !item.tab.trim() || !item.title.trim() || !item.subtitle.trim() || !item.intro.trim() || !item.closing.trim() || !item.sections.length) add({ severity: "error", area: "advanced", targetId: "advanced-exemplars", title: `Complete exemplar ${index + 1}`, detail: "A worked document needs its identity, introduction, at least one section and closing note." });
     if (item.sections.some((section) => !section.heading.trim() || !section.note.trim() || (!(section.body?.length) && !(section.body2?.length) && !section.artefact?.trim() && !(section.table?.rows.length)))) add({ severity: "error", area: "advanced", targetId: "advanced-exemplars", title: `${item.title || `Exemplar ${index + 1}`} has an incomplete section`, detail: "Each section needs a heading, content and coaching note." });
   });

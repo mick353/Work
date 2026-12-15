@@ -72,5 +72,5 @@ export async function buildAuthoredPlayerTemplate(projectDir, outputDir) {
 export function insertAuthoredPackage(template, entry) {
   if (!template.includes(AUTHORED_PACKAGE_MARKER)) throw new Error("The authored player marker is missing.");
   const payload = `<script type="application/json" id="authored-package-data">${safeJsonForHtml(entry)}</script>`;
-  return template.replace(AUTHORED_PACKAGE_MARKER, payload);
+  return template.replace(AUTHORED_PACKAGE_MARKER, () => payload);
 }

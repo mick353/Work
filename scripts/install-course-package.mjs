@@ -105,7 +105,7 @@ function requiredReleaseRecord(record, entry, packageSha256) {
 async function loadValidators() {
   const result = await build({
     stdin: {
-      contents: `export { validateTrainingPackage } from "./src/package-validation.ts";\nexport { evaluateCourse } from "./authoring/quality.ts";`,
+      contents: `export { validateTrainingPackage } from "./src/package-validation.ts";\nexport { evaluateCourse } from "./authoring/quality.ts";\nexport { calendarDate } from "./authoring/integrity.ts";`,
       resolveDir: scriptProjectDir,
       loader: "ts",
     },
@@ -222,6 +222,7 @@ async function inspectPackage(zipPath) {
   }
 
   const validators = await loadValidators();
+  if (!validators.calendarDate(release.approvals.approvalDate, true)) fail("Invalid approval date.");
   const structuralErrors = validators.validateTrainingPackage(entry);
   const authoringErrors = validators.evaluateCourse(entry).filter((issue) => issue.severity === "error");
   if (structuralErrors.length || authoringErrors.length) {
@@ -326,7 +327,7 @@ if (!existsSync(path.join(projectDir, "package.json"))) fail(`Repository package
 const inspected = await inspectPackage(zipPath);
 console.log(
   `Inspected ${inspected.id} v${inspected.entry.manifest.version}: ` +
-  `${inspected.entry.content.modules.length} stages, ${(inspected.expandedBytes / 1024 / 1024).toFixed(2)} MB expanded, release record complete.`,
+  `${inspected.entry.content.modules.length} section(s), ${(inspected.expandedBytes / 1024 / 1024).toFixed(2)} MB expanded, release record complete.`,
 );
 if (mode === "--install") await installInCatalogue(projectDir, inspected);
 if (mode === "--host") await hostCourse(projectDir, inspected);

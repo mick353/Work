@@ -21,20 +21,26 @@ The first page in the Workshop is the trainer instruction page. Before entering 
 3. **Reinforce** — add a diagnostic, recall cards, glossary terms and observable practice contrasts.
 4. **Apply and reference** — add the worked cases, toolkit, capstone, field guide, source differences and exemplars the course needs.
 5. **Media and source deck** — import a PDF or ordered slide images, assign slides to course sections, and add course-owned section visuals with text alternatives.
-6. **Review** — clear encoded checks and preview the course in the real learner player.
-7. **Release** — record the subject-matter, learning-flow, audience/handling and release decisions; set the course status to **Available**; choose an output.
+6. **Review** — fix blockers and preview the course. Select a row in the coverage table to open that exact section in Teach.
+7. **Release** — set status to **Available**, enter the actual content review date and release details, then confirm the subject-matter, learning-flow, handling and approval decisions. Choose an output.
+
+**Trying a section early?** In a multi-section draft, choose a finished section in Teach and select **Try this section**. This test leaves out the other sections and course-wide activities. For a full check use **Preview course** in Review & export. It resumes the test within this Workshop session; **Start a fresh test** starts at zero. Neither changes learner progress or publishes anything.
 
 Status alone does not release a course. Final outputs unlock only when the course has no blocking content errors, the complete release checklist is recorded and status is **Available**. Preview and editable draft remain separate from release.
 
 Warnings are advisory quality suggestions, not release gates. They remain visible in Review and in the exported validation report, but they do not disable Preview or final outputs. If a reviewer deliberately leaves a warning in place, the optional **Advisory warnings reviewed** checkbox records that decision; it is never a substitute for fixing a genuine error.
 
-New courses begin with the content-review and source-checked dates blank. Enter those dates only after the corresponding review has actually occurred. A missing content-review date is not a drafting blocker; it becomes a release blocker only when status is set to **Available**. The Review page groups issues by authoring step, starts on blockers with groups collapsed, and sends each selected issue back to its relevant field with keyboard focus. An untouched course is labelled **Not started** rather than presented as a failed course. Every deliberate step change starts at and focuses the new heading; on initial load, the first keyboard stop is the **Skip to course editor** link.
+New courses begin with the content-review and source-checked dates blank. Enter those dates only after the corresponding review has actually occurred. A missing content-review date is not a drafting blocker; it becomes a release blocker only when status is set to **Available**. The Review page groups issues by authoring step, opens the first relevant group in a working draft and links issues to the relevant step or field. An untouched course is labelled **Not started** rather than presented as a failed course. Every deliberate step change starts at and focuses the new heading; on initial load, the first keyboard stop is the **Skip to course editor** link.
 
 **Start blank course** and the sidebar **New course** control reset the current browser draft. **Load draft** and **Clone as new course** can also replace what is currently open. Whenever the current draft contains course work, the Workshop warns before any of those replacement actions and recommends downloading it first; cancelling preserves the current draft unchanged. An untouched starter can start blank, load or clone without an unnecessary warning.
 
+**If a second tab saves first**, the older tab pauses autosave. Select **Download this copy** to keep its edits, then **Reload latest** to open the saved version. Compare the copies before continuing; edits are not automatically merged. A draft with duplicate section identifiers or unreadable structure is refused before it replaces the open course. Keep the original and work from the last good copy.
+
 When a valid authored draft is recovered from browser storage after a reload, the Workshop identifies the recovered course and confirms that autosave is active. If a browser-saved draft cannot be opened, autosave pauses and leaves the unreadable copy untouched. The trainer must then load a downloaded draft or explicitly confirm that a new blank/template course may replace the saved copy. The Workshop never silently converts that failure into a new saved starter.
 
-An existing browser may still contain a draft saved by an earlier Workshop build. Draft schema v2 preserves the course content but clears the old review date, source-checked dates, release declarations and **Available** status because the earlier format could not prove who confirmed them or when. The Workshop explains the migration and saves the upgraded draft under the current key. A raw released package loaded for editing is handled the same way: it becomes a fresh Draft that requires fresh review.
+An existing browser may still contain a draft saved by an earlier Workshop build. When migrating a version 1 draft, the Workshop preserves its course content but clears the old review date, source-checked dates, release declarations and **Available** status because the earlier format could not prove who confirmed them or when. The Workshop explains the migration and saves the upgraded draft under the current key. A raw released package loaded for editing is handled the same way: it becomes a fresh Draft that requires fresh review.
+
+**Confirmations apply to one version.** Editing content, course details, media or release details clears the confirmations. The last set of decisions is retained for reference. An older version 2 file with no matching review fingerprint also needs fresh confirmation; the course remains editable. Reopening an unchanged reviewed file from the current Workshop preserves its checks. The fingerprint detects changes; it does not authenticate the reviewer.
 
 Each authoring step contains a concise **How this step connects** explanation and a compact **Live learner reference**. Course setup reports where every source is currently used; source-rich courses begin with compact expandable source summaries so the register remains scannable. Teach reports the diagnostic, cards, glossary, contrast, cases and media connected to the active course section; Apply and reference explains the learner destination or section/source relationship for every optional content type; Media shows the complete register → import → review → cite sequence. The reference updates from the current draft and leads to the full learner preview when structural checks pass. These are guidance and live summaries, not extra course fields.
 
@@ -75,7 +81,7 @@ The Workshop carries editable templates for every maintained course in the publi
 - clears the course review date, every source checked date and every release declaration;
 - leaves the published source course unchanged.
 
-The trainer must give the adaptation its own permanent id, review its inherited and changed content, and make a fresh release decision. A clone is never an in-place update to an existing released course.
+The suggested id includes a short unique suffix. Keep it or set a permanent id before first release. Review inherited content, including **Additional quiz questions**, lesson lists and tables. Under **Media & source deck** keep a template diagram, use the neutral diagram, hide the illustration or supply an image with alternative text. Check the source description and context for the new audience. Make a fresh release decision. A clone is never an in-place update to an existing released course.
 
 ## Source attribution and deck links
 
@@ -87,6 +93,8 @@ The **Sources for this section** checkbox is meaningful even without a deck: it 
 Field-guide entries use the same source-reference model. Once a source deck is imported, trainers choose its actual slide titles from a picker; the Workshop stores the selected slide numbers and shows a small preview, rather than asking people to type and guess them. Non-deck locators, such as a section of an external template, remain clearly labelled as such. Source ids are renamed consistently across lessons, field-guide entries and course-owned media.
 
 The URL is a learner destination, not merely a citation locator. Open it while signed out and confirm that the actual guide, standard, full text or substantive explanation is on that page. PubMed and other database records, search results, generic home pages, abstract-only pages, blog-only commentary and sign-in-gated courses are not suitable learner links. Where the underlying evidence is a restricted or highly technical paper, keep its formal citation in the source note and link learners to a credible open synthesis or practical guide that teaches the same supported claim. Prefer a governing authority or canonical guide over a personal blog when one exists.
+
+**Replacing a deck?** Note the citations listed before removal. A new slide with the same number does not replace a citation automatically. Check each affected lesson, field-guide entry and source difference. Select the correct replacement and confirm the revised link, or remove the slide link if the citation no longer needs one. Check written page numbers too. Non-consecutive slides are shown separately (for example, 1, 3).
 
 ## Media handling
 
@@ -204,10 +212,10 @@ npm run qa:release        # inspection, install, host, tamper and nested-cache c
 npm run verify            # the full learner, export, Workshop and release suite
 ```
 
-The normal `npm run build` builds the learner site first and then writes the identical Workshop file to both `Course-Authoring-Studio.html` and `docs/course-workshop/index.html`. `docs/` is generated; do not edit its copies by hand.
+The normal `npm run build` builds the learner site first and then writes the offline and hosted versions of the Workshop to `Course-Authoring-Studio.html` and `docs/course-workshop/index.html`. The hosted version also links its app manifest and icons. `docs/` is generated; do not edit its copies by hand.
 
 ## Remaining product work
 
-The implemented controls and external evidence still required are maintained in [ROADMAP.md](ROADMAP.md). The code-level readiness items are implemented; what remains is observation with real trainers, manual accessibility/device work and genuine review/approval evidence for each release.
+The implemented controls and external evidence still required are maintained in [ROADMAP.md](ROADMAP.md). Before relying on a new course, have a second trainer open its draft, check its cited pages and complete the exported course on a fresh device. Retain the actual review and approval evidence separately.
 
 Arbitrary multi-course bundle composition is deliberately parked. One course per export remains the default delivery shape; the maintained combined catalogue remains a developer/release-custodian surface.

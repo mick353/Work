@@ -12,11 +12,16 @@ import {
 import { buildPracticeQuestions, withDerivedMinutes } from "../src/package-utils";
 import { workshopQualityProfile } from "../src/course-quality-profiles";
 
+import { refreshLinks } from "./links";
+import { checkEditable } from "./check-draft";
+import { hasChecks, retireChecks, reviewDigest } from "./integrity";
+
 export const DRAFT_SCHEMA_VERSION = 2 as const;
 export const DRAFT_STORAGE_KEY = "product-practice:course-workshop:draft-v2";
 export const LEGACY_DRAFT_STORAGE_KEYS = ["product-practice:course-workshop:draft-v1"] as const;
 
 export type ReleaseChecklist = {
+  previousDecision?: Omit<ReleaseChecklist, "previousDecision">;
   subjectMatterChecked: boolean;
   learningFlowChecked: boolean;
   handlingChecked: boolean;
@@ -59,6 +64,8 @@ export type DraftLineage = {
 export type AuthoringDraft = {
   draftSchemaVersion: typeof DRAFT_SCHEMA_VERSION;
   savedAt: string;
+  reviewDigest?: string;
+  saveToken?: string;
   lineage: DraftLineage;
   package: TrainingPackage;
   release: ReleaseChecklist;
@@ -262,7 +269,7 @@ export function removeStage(entry: TrainingPackage, moduleId: string): TrainingP
     .filter((module) => module.id !== moduleId)
     .map((module, index) => ({ ...module, number: index + 1 }));
   const keepQuestion = <T extends { moduleId: string }>(item: T) => item.moduleId !== moduleId;
-  return {
+  return refreshLinks({
     ...entry,
     content: {
       ...entry.content,
@@ -280,7 +287,7 @@ export function removeStage(entry: TrainingPackage, moduleId: string): TrainingP
       slideCount: retainedSlides.length,
       assets: entry.content.assets?.filter((asset) => !removedAssetIds.has(asset.id)),
     },
-  };
+  });
 }
 
 export function renameStageId(entry: TrainingPackage, oldId: string, proposed: string): TrainingPackage {
@@ -326,7 +333,7 @@ export function renameStageId(entry: TrainingPackage, oldId: string, proposed: s
 
 export function renameSourceId(entry: TrainingPackage, oldId: string, proposed: string): TrainingPackage {
   const newId = slugify(proposed);
-  if (!newId || oldId === newId) return entry;
+  if (!newId || oldId === newId || entry.content.sources.some(s => s.id === newId)) return entry;
   return {
     ...entry,
     content: {
@@ -412,7 +419,7 @@ export function packageForExport(source: TrainingPackage): TrainingPackage {
     caption: asset.caption ? cleanText(asset.caption) : undefined,
   }));
   entry.content.contentReviewed = entry.manifest.reviewed;
-  return entry;
+  return refreshLinks(entry);
 }
 
 export function clearReviewEvidence(source: TrainingPackage): TrainingPackage {
@@ -444,6 +451,8 @@ function normaliseRelease(value: unknown): ReleaseChecklist {
   if (!value || typeof value !== "object") return { ...EMPTY_RELEASE_CHECKLIST };
   const candidate = value as Partial<ReleaseChecklist>;
   return {
+    ...(candidate.previousDecision && typeof candidate.previousDecision === "object"
+      ? { previousDecision: normaliseRelease({ ...candidate.previousDecision, previousDecision: undefined }) } : {}),
     subjectMatterChecked: candidate.subjectMatterChecked === true,
     learningFlowChecked: candidate.learningFlowChecked === true,
     handlingChecked: candidate.handlingChecked === true,
@@ -478,13 +487,14 @@ function normaliseLineage(value: unknown): DraftLineage {
   };
 }
 
-export function readDraft(value: unknown): LoadedDraft {
+export async function readDraft(value: unknown): Promise<LoadedDraft> {
   if (!value || typeof value !== "object") throw new Error("The selected file does not contain a course draft.");
   const candidate = value as Partial<Omit<AuthoringDraft, "draftSchemaVersion">> & Partial<TrainingPackage> & { draftSchemaVersion?: number };
   if (candidate.draftSchemaVersion !== undefined) {
     if (!candidate.package) {
       throw new Error("This draft uses an unsupported Course Workshop format.");
     }
+    checkEditable(candidate.package);
     if (candidate.draftSchemaVersion === 1) {
       return {
         package: clearReviewEvidence(candidate.package),
@@ -499,14 +509,21 @@ export function readDraft(value: unknown): LoadedDraft {
     if (candidate.draftSchemaVersion !== DRAFT_SCHEMA_VERSION) {
       throw new Error("This draft uses an unsupported Course Workshop format.");
     }
+    const canonical = packageForExport(candidate.package);
+    checkEditable(canonical);
+    const release = normaliseRelease(candidate.release);
+    const stale = hasChecks(release) && (!candidate.reviewDigest ||
+      candidate.reviewDigest !== await reviewDigest(canonical, release));
     return {
-      package: packageForExport(candidate.package),
-      release: normaliseRelease(candidate.release),
+      package: canonical,
+      release: stale ? retireChecks(release) : release,
+      ...(stale ? { migrationNotice: "Earlier checks could not be matched to this exact draft. Review the content and confirm the checklist again." } : {}),
       lineage: normaliseLineage(candidate.lineage),
     };
   }
   if (candidate.manifest && candidate.content) {
     const imported = candidate as TrainingPackage;
+    checkEditable(imported);
     return {
       package: clearReviewEvidence(imported),
       release: { ...EMPTY_RELEASE_CHECKLIST },

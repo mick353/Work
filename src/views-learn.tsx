@@ -495,7 +495,7 @@ export function ModuleView({
       )
     : null;
 
-  const StageIllustration = stageIllustrations[`${manifest.id}:${module.id}`] ?? GenericStageIllustration;
+  const StageIllustration = stageIllustrations[module.illustration?.includes(":") ? module.illustration : `${manifest.id}:${module.id}`] ?? GenericStageIllustration;
   const authoredVisual = module.visualAssetId ? assets.find((asset) => asset.id === module.visualAssetId) : undefined;
   const activeSection = useActiveSection(module.sections.map((_, index) => sectionId(module.id, index)));
   const readingProgress = useReadingProgress();
@@ -581,14 +581,14 @@ export function ModuleView({
         </div>
       </header>
 
-      <figure className="stage-illustration">
+      {(authoredVisual || module.illustration !== "none") && <figure className="stage-illustration">
         {authoredVisual ? (
           <>
             <img src={authoredVisual.dataUrl} alt={authoredVisual.alt} />
             {authoredVisual.caption && <figcaption>{authoredVisual.caption}</figcaption>}
           </>
         ) : <StageIllustration />}
-      </figure>
+      </figure>}
 
       <section className="core-idea" aria-label="The core idea of this course section">
         <span className="eyebrow">The idea to keep</span>
@@ -937,7 +937,7 @@ export function ModuleView({
                   <strong>{c.title}</strong>
                 </span>
               ))}
-              , with the real artefacts the team produced.
+              , with the reasoning behind each decision.
             </p>
           </div>
           <button className="secondary" onClick={() => navigate("cases")}>
@@ -1179,7 +1179,7 @@ export function Diagnostic({
               </h2>
               <p>
                 {allCorrect
-                  ? "You answered every question correctly. Start at the integration section and use the capstone to pressure-test the whole chain."
+                  ? `You answered every question correctly. Start with ${recommendation.title} and try the decision scenarios.${capstoneBriefs.length && capstoneSteps.length ? " The capstone is available when you’re ready to bring it all together." : ""}`
                   : recommendation.outcome}
               </p>
               {resurfacedCards > 0 && (

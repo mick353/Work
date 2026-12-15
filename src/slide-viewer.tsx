@@ -125,6 +125,9 @@ function Lightbox({
   onClose: () => void;
 }) {
   const slide = findSlide(n);
+  const position = slides.findIndex(item => item.n === n);
+  const previousSlide = slides[position - 1]?.n;
+  const nextSlide = slides[position + 1]?.n;
   const closeRef = useRef<HTMLButtonElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
   const returnTo = useRef<HTMLElement | null>(null);
@@ -153,14 +156,14 @@ function Lightbox({
         onClose();
         return;
       }
-      if (event.key === "ArrowLeft" && n > 1) {
+      if (event.key === "ArrowLeft" && previousSlide) {
         event.preventDefault();
-        onChange(n - 1);
+        previousSlide && onChange(previousSlide);
         return;
       }
-      if (event.key === "ArrowRight" && n < SLIDE_COUNT) {
+      if (event.key === "ArrowRight" && nextSlide) {
         event.preventDefault();
-        onChange(n + 1);
+        nextSlide && onChange(nextSlide);
         return;
       }
       if (event.key !== "Tab") return;
@@ -181,7 +184,7 @@ function Lightbox({
     };
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
-  }, [n, onChange, onClose]);
+  }, [previousSlide, nextSlide, onChange, onClose]);
 
   if (!slide) return null;
   const stage = modules.find((module) => module.id === slide.stage);
@@ -193,13 +196,13 @@ function Lightbox({
         className="slide-lightbox"
         role="dialog"
         aria-modal="true"
-        aria-label={`Slide ${slide.n} of ${SLIDE_COUNT}: ${slideLabel(slide)}`}
+        aria-label={`Slide ${slide.n}, page ${position + 1} of ${SLIDE_COUNT}: ${slideLabel(slide)}`}
         onClick={(event) => event.stopPropagation()}
       >
         <header>
           <div>
             <span className="eyebrow">
-              Source deck · slide {slide.n} of {SLIDE_COUNT}
+              Source deck · slide {slide.n}{position + 1 !== slide.n ? " · page " + (position + 1) : ""} of {SLIDE_COUNT}
               {stage ? ` · Section ${stage.number}` : ""}
             </span>
             <h2>{slideLabel(slide)}</h2>
@@ -212,8 +215,8 @@ function Lightbox({
         <div className="slide-stage">
           <button
             className="slide-step"
-            onClick={() => onChange(n - 1)}
-            disabled={n <= 1}
+            onClick={() => previousSlide && onChange(previousSlide)}
+            disabled={!previousSlide}
             aria-label="Previous slide"
           >
             <ChevronLeft size={22} aria-hidden="true" />
@@ -221,8 +224,8 @@ function Lightbox({
           <img src={slideSrc(slide.n)} alt={slideAlt(slide)} decoding="async" />
           <button
             className="slide-step"
-            onClick={() => onChange(n + 1)}
-            disabled={n >= SLIDE_COUNT}
+            onClick={() => nextSlide && onChange(nextSlide)}
+            disabled={!nextSlide}
             aria-label="Next slide"
           >
             <ChevronRight size={22} aria-hidden="true" />

@@ -1175,7 +1175,7 @@ const closureModuleDefs: Module[] = [
         body: "Section 7 asks which project management documents the plan said you would produce, and whether you produced them. Section 8 asks what the project actually delivered into the world. A report that lists the Project Management Plan under both has answered neither.",
         table: {
           caption: "Telling them apart",
-          head: ["", "Project management deliverables", "Project-specific deliverables"],
+          head: ["Comparison", "Project management deliverables", "Project-specific deliverables"],
           rows: [
             ["What it is", "An artefact the P3M Framework required", "A good or service the project produced"],
             ["Who wanted it", "Governance", "The business, or the public"],
@@ -1869,14 +1869,14 @@ const closureModuleDefs: Module[] = [
         body: "The full template does not ask for a free-form lessons narrative. It gives eighteen fixed rows, and each one is split into Strengths and Areas to improve, with a third column for recommendations to future projects. The structure is doing something useful: it forces you past the two or three areas you were already thinking about, and it makes the aggregate comparable across the department.",
         table: {
           caption: "The eighteen lessons categories",
-          head: ["", "", ""],
+          head: ["Categories 1–6", "Categories 7–12", "Categories 13–18"],
           rows: [
-            ["Governance arrangements", "Project management", "Project planning"],
-            ["Budget", "Assurance", "Change control"],
-            ["Risk management", "Schedule", "Roles and responsibilities"],
-            ["Project communication", "Testing / QA / quality control", "Architecture / technical solution"],
-            ["Partnering with other agencies", "Contribution to Closing the Gap", "Vendor management"],
-            ["Training", "Deployment", "Transition to operations"],
+            ["Governance arrangements", "Risk management", "Partnering with other agencies"],
+            ["Project management", "Schedule", "Contribution to Closing the Gap"],
+            ["Project planning", "Roles and responsibilities", "Vendor management"],
+            ["Budget", "Project communication", "Training"],
+            ["Assurance", "Testing / QA / quality control", "Deployment"],
+            ["Change control", "Architecture / technical solution", "Transition to operations"],
           ],
         },
         bullets: [

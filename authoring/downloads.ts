@@ -4,9 +4,11 @@ import { makeDraft, nextDraftRevision, packageForExport } from "./draft";
 import type { AuthoringDraft, DraftLineage, ReleaseChecklist } from "./draft";
 import type { AuthoringIssue } from "./quality";
 
+import { bindReview, calendarDate } from "./integrity";
+
 const PACKAGE_MARKER = "<!--AUTHORED_PACKAGE_DATA-->";
 
-function download(name: string, data: BlobPart, type: string) {
+export function download(name: string, data: BlobPart, type: string) {
   const url = URL.createObjectURL(new Blob([data], { type }));
   const anchor = document.createElement("a");
   anchor.href = url;
@@ -39,13 +41,14 @@ function safeJsonForHtml(value: unknown): string {
   return JSON.stringify(value).replace(/</g, "\\u003c").replace(/\u2028/g, "\\u2028").replace(/\u2029/g, "\\u2029");
 }
 
-export function learnerHtml(entry: TrainingPackage): string {
+export function learnerHtml(entry: TrainingPackage, previewKey?: string): string {
   if (!__PLAYER_TEMPLATE__.includes(PACKAGE_MARKER)) {
     throw new Error("The authoring build does not contain a learner-player template.");
   }
   const canonical = packageForExport(entry);
-  const payload = `<script type="application/json" id="authored-package-data">${safeJsonForHtml(canonical)}</script>`;
-  return __PLAYER_TEMPLATE__.replace(PACKAGE_MARKER, payload);
+  const marker = previewKey ? ' data-preview="' + previewKey.replace(/[^a-z0-9-]/gi, "") + '"' : "";
+  const payload = `<script type="application/json" id="authored-package-data"${marker}>${safeJsonForHtml(canonical)}</script>`;
+  return __PLAYER_TEMPLATE__.replace(PACKAGE_MARKER, () => payload);
 }
 
 export function exportLearnerHtml(entry: TrainingPackage) {
@@ -53,9 +56,9 @@ export function exportLearnerHtml(entry: TrainingPackage) {
   download(`${canonical.manifest.id}.html`, learnerHtml(canonical), "text/html;charset=utf-8");
 }
 
-export function exportDraft(entry: TrainingPackage, release: ReleaseChecklist, lineage: DraftLineage): AuthoringDraft {
+export async function exportDraft(entry: TrainingPackage, release: ReleaseChecklist, lineage: DraftLineage): Promise<AuthoringDraft> {
   const canonical = packageForExport(entry);
-  const draft = makeDraft(canonical, release, nextDraftRevision(lineage));
+  const draft = await bindReview(makeDraft(canonical, release, nextDraftRevision(lineage)));
   download(
     portableDraftFilename(canonical, draft),
     JSON.stringify(draft, null, 2),
@@ -75,7 +78,7 @@ function releaseChecklistComplete(release: ReleaseChecklist): boolean {
     Boolean(release.approverRole.trim()) &&
     Boolean(release.approvalScope.trim()) &&
     Boolean(release.approvalReference.trim()) &&
-    /^\d{4}-\d{2}-\d{2}$/.test(release.approvalDate.trim());
+    calendarDate(release.approvalDate, true);
 }
 
 async function sha256Hex(value: string): Promise<string> {

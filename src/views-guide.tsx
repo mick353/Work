@@ -24,10 +24,10 @@ export function Guide({ navigate }: { navigate: (view: View) => void }) {
   const sections = [
     { id: "how", label: "How to use this guide" },
     ...modules.map((m) => ({ id: `stage-${m.number}`, label: `${m.number}. ${m.title}` })),
-    { id: "cases", label: "Worked cases" },
-    { id: "toolkit", label: "Templates" },
-    { id: "field", label: "Field guide" },
-    { id: "glossary", label: "Glossary" },
+    ...(caseStudies.length ? [{ id: "cases", label: "Worked cases" }] : []),
+    ...(toolkitTemplates.length ? [{ id: "toolkit", label: "Templates" }] : []),
+    ...(fieldGuide.length ? [{ id: "field", label: "Field guide" }] : []),
+    ...(glossary.length ? [{ id: "glossary", label: "Glossary" }] : []),
     { id: "sources", label: "Sources" },
   ];
 
@@ -37,7 +37,7 @@ export function Guide({ navigate }: { navigate: (view: View) => void }) {
         <PageIntro
           eyebrow="The whole thing, in one read"
           title={`${manifest.title} — the complete guide`}
-          body="Every course section in order, with the tables, the contrasts, both worked cases, the templates, the field guide and the glossary. No questions — this is the reading copy. Print it and it comes out as a proper booklet."
+          body="Read the lessons in order, with supporting material and sources. Print this guide or save it as a PDF to refer to later."
         />
         <div className="button-row">
           <button className="primary" onClick={() => window.print()}>
@@ -61,7 +61,7 @@ export function Guide({ navigate }: { navigate: (view: View) => void }) {
           <div><dt>Content reviewed</dt><dd>{CONTENT_REVIEWED}</dd></div>
         </dl>
         <p className="guide-cover-note">
-          Use current departmental and Australian Government sources for operational decisions. Where this learning
+          Use current governing sources for operational decisions. Where this learning
           material and a current source disagree, the current source governs.
         </p>
       </section>
@@ -171,7 +171,7 @@ export function Guide({ navigate }: { navigate: (view: View) => void }) {
         );
       })}
 
-      <section id="cases" className="guide-section guide-break">
+      {caseStudies.length > 0 && <section id="cases" className="guide-section guide-break">
         <h2>Worked cases</h2>
         {caseStudies.map((study) => (
           <div key={study.id} className="guide-case">
@@ -193,9 +193,9 @@ export function Guide({ navigate }: { navigate: (view: View) => void }) {
             <p className="guide-case-closing">{study.closing}</p>
           </div>
         ))}
-      </section>
+      </section>}
 
-      <section id="toolkit" className="guide-section guide-break">
+      {toolkitTemplates.length > 0 && <section id="toolkit" className="guide-section guide-break">
         <h2>Templates</h2>
         {toolkitTemplates.map((template) => (
           <div key={template.id} className="guide-template">
@@ -207,9 +207,9 @@ export function Guide({ navigate }: { navigate: (view: View) => void }) {
             {template.note && <p className="guide-note">{template.note}</p>}
           </div>
         ))}
-      </section>
+      </section>}
 
-      <section id="field" className="guide-section guide-break">
+      {fieldGuide.length > 0 && <section id="field" className="guide-section guide-break">
         <h2>Field guide</h2>
         {fieldGuide.map((entry) => (
           <div key={entry.id} className="guide-field">
@@ -225,13 +225,12 @@ export function Guide({ navigate }: { navigate: (view: View) => void }) {
             </dl>
           </div>
         ))}
-      </section>
+      </section>}
 
-      <section id="glossary" className="guide-section guide-break">
+      {glossary.length > 0 && <section id="glossary" className="guide-section guide-break">
         <h2>Glossary</h2>
         <p className="guide-note">
-          Each entry names the body of practice the term comes from. Epics, features and Program Increments are not
-          Scrum terms, and the DES delivery phases are not the DTA service phases.
+          Each entry includes its origin so you can interpret terms in context.
         </p>
         <dl className="guide-glossary">
           {glossary.map((entry) => (
@@ -243,11 +242,11 @@ export function Guide({ navigate }: { navigate: (view: View) => void }) {
             </div>
           ))}
         </dl>
-      </section>
+      </section>}
 
       <section id="sources" className="guide-section guide-break">
         <h2>Sources</h2>
-        <p className="guide-note">All links freely readable — no paywalled papers, no books you have to buy.</p>
+        <p className="guide-note">Consult the current version of each source. Some materials may require access through your organisation.</p>
         <ol className="guide-sources">
           {sources.map((source) => (
             <li key={source.id}>
@@ -271,7 +270,7 @@ export function Guide({ navigate }: { navigate: (view: View) => void }) {
       <footer className="guide-end">
         {manifest.title} — internal learning aid. Built from {manifest.source}
         {manifest.sourceAuthor ? `, by ${manifest.sourceAuthor}` : ""}.
-        Content reviewed {CONTENT_REVIEWED}.
+        {CONTENT_REVIEWED ? "Content reviewed " + CONTENT_REVIEWED + "." : "Review pending."}
       </footer>
     </div>
   );

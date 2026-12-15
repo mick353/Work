@@ -16,6 +16,7 @@ import {
   sources,
   toolkitTemplates,
 } from "./content";
+import { previewKey, STORAGE_PREFIX } from "./lib";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   Brain,
@@ -314,7 +315,7 @@ export default function App() {
     }
     let stored = DEFAULT_PACKAGE_ID;
     try {
-      const raw = window.localStorage.getItem("product-practice-v2:active-package");
+      const raw = window.localStorage.getItem(STORAGE_PREFIX + ":active-package");
       if (raw) stored = JSON.parse(raw);
     } catch {
       /* falls back to the first package */
@@ -446,7 +447,7 @@ export default function App() {
     (id: string) => {
       setActivePackageId(id);
       try {
-        window.localStorage.setItem("product-practice-v2:active-package", JSON.stringify(id));
+        window.localStorage.setItem(STORAGE_PREFIX + ":active-package", JSON.stringify(id));
       } catch {
         /* the switch still works for this session */
       }
@@ -1010,6 +1011,7 @@ function Shell({
       {mobileOpen && <button className="scrim" aria-label="Close course menu" onClick={() => setMobileOpen(false)} />}
 
       <main id="main-content" className="main-content" tabIndex={-1}>
+        {previewKey && <p className="method-note" role="status"><strong>Workshop preview · {previewKey.endsWith("-section") ? "One section only" : "Full course"}</strong> Test progress is separate from learner records.</p>}
         {!storageOk && <StorageWarning />}
         {children}
         <footer className="app-footer">

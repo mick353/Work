@@ -35,6 +35,7 @@ export const pmFundamentals: TrainingPackage = {
     source: "Product Management Fundamentals — 12AUG2026",
     reviewed: CONTENT_REVIEWED,
     status: "available",
+    sourceContext: "This course distinguishes source-deck teaching, Scrum definitions, SAFe prioritisation guidance and Australian Government standards. They can work together, but they are not interchangeable and none of them is a single mandated method. In particular: epics, features and Program Increments are not Scrum terms, and the DES delivery phases are not the DTA service phases.",
     summary:
       "Nine course sections from user need to measured value, built from the departmental deck and turned into something you practise rather than sit through.",
     arc: "From user need to measured value",

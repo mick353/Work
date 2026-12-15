@@ -39,7 +39,7 @@ If you are an AI agent picking this up cold: read AUTHORING.md end to end before
 
 - The combined learner site publishes two maintained packages: Product Management Fundamentals and Closure Reports.
 - Both packages can also be built and distributed independently without the catalogue or the other course's content.
-- Course Workshop 0.5.5 covers the complete current package shape, including advanced learning content, embedded media and source decks. It protects in-progress work when loading, cloning or resetting drafts, pauses autosave instead of overwriting an unreadable browser draft, and presents source-rich courses in compact expandable summaries. Its DEWR-aligned visual system and code-level readiness controls are implemented; organisational production readiness still requires real trainer and manual accessibility/device evidence.
+- Course Workshop lets trainers create or adapt a course, test a section, exchange editable drafts and export a learner site. It checks incoming drafts, pauses conflicting autosaves and asks for fresh confirmation when reviewed material changes. See the [trainer guide](COURSE-WORKSHOP.md) for recovery and release steps.
 - Repository installation and online publication remain release-custodian actions. Browser authoring never changes Git or publishes a course by itself.
 - Draft v2 migration, exact-content release binding, HTTPS/media hardening, per-course quality profiles, versioned release archives and learner curriculum-version choices are implemented. The remaining external evidence is recorded in [ROADMAP.md](ROADMAP.md).
 - The learner site and generated learner packages use the June 2026 DEWR palette, typography and approved inline logo treatments by default.
@@ -50,7 +50,7 @@ If you are an AI agent picking this up cold: read AUTHORING.md end to end before
 
 **DEWR visual theme:** the normal learner link above now uses the departmental colour and Aptos typography treatment. Existing bookmarks containing `?brand=dewr` remain compatible, but the parameter is no longer needed. See [DEWR-VISUAL-THEME.md](DEWR-VISUAL-THEME.md).
 
-**For trainers creating a course:** <https://mick353.github.io/Work/course-workshop/>. Its first page is the complete author/review/release guide. A trainer can start blank or safely clone a maintained course, edit the complete learning package, import a PDF/image source deck and course-section visuals, use the live learner reference and full preview, then export one learner course. Drafts remain in that browser; using the published tool does not add anything to the learner site.
+**For trainers creating a course:** <https://mick353.github.io/Work/course-workshop/>. Its first page is the complete author/review/release guide. A trainer can start blank or safely clone a maintained course, edit its content and additional questions, import a PDF/image source deck and course-section visuals, use the live learner reference and full preview, then export one learner course. Drafts remain in that browser; using the published tool does not add anything to the learner site.
 
 **On your phone:** open that link, then add it to your home screen — *Share → Add to Home Screen* on iOS, or *⋮ → Install app* on Android. It installs with its own icon, opens without browser chrome, and works offline afterwards.
 
@@ -133,7 +133,7 @@ npm run verify     # all learner, export, Workshop and release checks
 
 The PWA pieces are deliberately kept out of the standalone file: a service worker registration that can never succeed on `file://` would only log errors. The service worker's cache name is stamped with a hash of the built HTML, so each release invalidates the last.
 
-`npm run build:authoring` writes the same self-contained Workshop to **`Course-Authoring-Studio.html`** for a copied/offline repository and **`docs/course-workshop/index.html`** for its separate Pages URL. It embeds the shared learner player, the PDF import worker and safe editable copies of maintained courses (including the Product Management deck); it contains no user draft and still performs all authoring locally. See [COURSE-WORKSHOP.md](COURSE-WORKSHOP.md) for the trainer instructions, output choices and controlled install/host commands.
+`npm run build:authoring` writes the standalone and hosted Workshop builds to **`Course-Authoring-Studio.html`** for a copied/offline repository and **`docs/course-workshop/index.html`** for its separate Pages URL. It embeds the shared learner player, the PDF import worker and safe editable copies of maintained courses (including the Product Management deck); it contains no user draft and still performs all authoring locally. See [COURSE-WORKSHOP.md](COURSE-WORKSHOP.md) for the trainer instructions, output choices and controlled install/host commands.
 
 ### Deploying
 

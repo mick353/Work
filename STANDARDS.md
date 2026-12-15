@@ -161,6 +161,7 @@ The automated scan and the project-specific checks are regression gates, not a c
 |---|---|
 | Per package | `product-practice-v2:<packageId>:<key>` — progress, reviews, drafts, study days, item stats |
 | Per person | `product-practice-v2:<key>` — theme, shuffle salt, sidebar state, active package |
+| Workshop preview | Isolated test prefix; preview and fresh-test sessions must not overwrite learner progress. |
 | Course Workshop | IndexedDB `product-practice-course-workshop` / `drafts` / `current`; smaller drafts may also use `product-practice:course-workshop:draft-v2` |
 
 | Property | Rule |
@@ -174,7 +175,7 @@ The automated scan and the project-specific checks are regression gates, not a c
 | Study day | Record only after a meaningful learner action, never from a page visit |
 | Fresh review card | Eligible after its owning lesson is marked read; previously scheduled cards remain eligible |
 
-New and cloned Workshop drafts begin with review evidence blank. A blank review date does not block ordinary drafting; it blocks release when status is **Available**. Draft schema v2 adds stable id, revision, origin and timestamps. Version-1 drafts and raw released packages are preserved as editable content but migrated to Draft status with review dates, source checks and release declarations cleared.
+New and cloned Workshop drafts begin with review evidence blank. A blank review date does not block ordinary drafting; it blocks release when status is **Available**. Draft schema v2 adds stable id, revision, origin and timestamps. Version-1 drafts and raw released packages are preserved as editable content but migrated to Draft status with review dates, source checks and release declarations cleared. In v2, a missing or changed review fingerprint invalidates active confirmations. Confirmations must be recorded again after course or approval-detail edits. A matching fingerprint is not proof of authority.
 
 ---
 

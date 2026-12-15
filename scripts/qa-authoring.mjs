@@ -1,5 +1,6 @@
 /** Browser and output-boundary verification for Course Workshop. */
 
+import { exerciseIntegrity } from "./qa-workshop-integrity.mjs";
 import { AxeBuilder } from "@axe-core/playwright";
 import { chromium } from "playwright";
 import { copyFile, mkdir, readFile, rm } from "node:fs/promises";
@@ -349,24 +350,20 @@ check("Teach exposes the active course section's cross-step connections", await 
 check("Teach gives trainers an explicit section position and selector", /Section 1 of 1/i.test(await page.locator(".stage-switcher").innerText()) && await page.getByLabel("Choose course section").count() === 1);
 await page.evaluate(() => window.scrollTo(0, 700));
 await page.getByRole("button", { name: "Next", exact: true }).click();
-// The focus move to the next heading (queued in a setTimeout) and the scroll
-// reset settle on independent timelines, so a fixed 50ms delay was flaky:
-// under CI load focus/scroll had not both landed (observed scrollY ~698), and a
-// scroll-only wait resolves too early because the shorter next step clamps
-// scrollY to ~0 while focus is still on the Next button. Wait for the intended
-// end-state — heading focused and scrolled to top — then assert it.
+// Check both effects of navigating a step: heading focus and top-of-page position.
+// A shorter page can clamp the scroll offset without moving keyboard focus.
 await page
   .waitForFunction(
     () =>
       window.scrollY < 5 &&
       document.activeElement?.tagName === "H1" &&
-      /retrievable and usable/i.test(document.activeElement?.textContent ?? ""),
+      /^Reinforce a section$/i.test(document.activeElement?.textContent ?? ""),
     null,
     { timeout: 5000 },
   )
   .catch(() => {});
 const navigationState = await page.evaluate(() => ({ scrollY: window.scrollY, tag: document.activeElement?.tagName, text: document.activeElement?.textContent ?? "", id: document.activeElement?.id }));
-check("Step navigation resets scroll and focuses the new heading", navigationState.scrollY < 5 && navigationState.tag === "H1" && /retrievable and usable/i.test(navigationState.text), JSON.stringify(navigationState));
+check("Step navigation resets scroll and focuses the new heading", navigationState.scrollY < 5 && navigationState.tag === "H1" && /^Reinforce a section$/i.test(navigationState.text), JSON.stringify(navigationState));
 check("Reinforce explains that its content belongs to the active course section", /active course section/i.test(await page.locator(".step-connection").innerText()));
 await page.getByRole("button", { name: /Review & export/ }).click();
 check("Review checks are grouped by step and filterable", await page.locator(".review-step-summary > div").count() === 6 && await page.getByRole("button", { name: /Blockers/ }).count() === 1);
@@ -393,6 +390,7 @@ await sectionNavigationPage.getByLabel("Choose course section").selectOption({ i
 check("The Teach selector returns to Section 2 after it is selected", /Section 2 of 2/i.test(await sectionNavigationPage.locator(".stage-switcher").innerText()) && (await sectionNavigationPage.getByLabel("Stable section id").inputValue()) === "stage-2");
 const sectionTwoId = await sectionNavigationPage.getByLabel("Stable section id").inputValue();
 await sectionNavigationPage.getByLabel("Stable section id").fill("stage-1");
+await sectionNavigationPage.getByLabel("Stable section id").blur();
 check("A section cannot be given another section's stable id", await sectionNavigationPage.getByLabel("Stable section id").inputValue() === sectionTwoId && /already used by another course section/i.test(await sectionNavigationPage.locator(".notice").innerText()));
 await sectionNavigationContext.close();
 
@@ -408,6 +406,31 @@ for (const templateTitle of ["Product Management Fundamentals", "Closure Reports
   const draftBlockingTitles = await templatePage.locator(".issue.error strong").allTextContents();
   templateProfileDetails.push(`${templateTitle}: draft [${draftBlockingTitles.join(" | ") || "none"}]`);
   templateProfilesClean &&= draftBlockingTitles.length === 0;
+  const [file] = await Promise.all([
+    templatePage.waitForEvent("download"),
+    templatePage.getByRole("button", {name:"Save/share draft"}).click(),
+  ]);
+  const model = JSON.parse(await readFile(await file.path(),"utf8")).package.content;
+  await templatePage.locator(".desktop-step-nav button").nth(2).click();
+  let editable = true;
+  for (const [index, section] of model.modules.entries()) {
+    await templatePage.getByLabel("Choose course section").selectOption({index});
+    const prompts = await templatePage.locator('textarea[id^="question-"][id$="-prompt"]').evaluateAll(nodes => nodes.map(n=>n.value));
+    const extra = model.supplementaryQuestions.filter(q=>q.moduleId===section.id);
+    editable &&= [...section.questions,...section.scenarios,...extra].every(q=>prompts.includes(q.prompt));
+    editable &&= await templatePage.getByLabel("Table headings separated by |").count() === section.sections.filter(part=>part.table).length;
+  }
+  check(templateTitle + " exposes the full inherited assessment pool, tables and diagram keys", editable && !!model.modules[0].templateIllustration && model.supplementaryQuestions.length > 0);
+  if (model.caseStudies.length) {
+    templatePage.on("dialog",dialog=>dialog.accept());
+    await templatePage.getByLabel("Choose course section").selectOption({index:1});
+    await templatePage.getByRole("button",{name:"Remove Section 2",exact:true}).click();
+    const [removed] = await Promise.all([templatePage.waitForEvent("download"),templatePage.getByRole("button",{name:"Save/share draft"}).click()]);
+    const after = JSON.parse(await readFile(await removed.path(),"utf8")).package.content;
+    const steps = after.caseStudies.flatMap(study=>study.steps);
+    check(templateTitle + " keeps case numbers aligned after removing a middle section",
+      after.modules.length === model.modules.length - 1 && steps.length > 0 && steps.every(step=>after.modules[step.stage-1]?.id === step.moduleId));
+  }
   await templateContext.close();
 }
 check("Every maintained course template satisfies the Workshop profile before fresh review", templateProfilesClean, templateProfileDetails.join("; "));
@@ -658,10 +681,10 @@ await cloneDownload.saveAs(cloneFile);
 const cloneDraft = JSON.parse(await readFile(cloneFile, "utf8"));
 check(
   "Portable draft filename carries course, version, revision, date and time",
-  /^pm-fundamentals-adapted-v0\.1\.0-draft-r2-\d{4}-\d{2}-\d{2}-\d{6}\.json$/.test(cloneDownload.suggestedFilename()),
+  /^pm-fundamentals-adapted-[a-f0-9]{8}-v0\.1\.0-draft-r2-\d{4}-\d{2}-\d{2}-\d{6}\.json$/.test(cloneDownload.suggestedFilename()),
   cloneDownload.suggestedFilename(),
 );
-check("Clone resets identity, version, status, review evidence and approvals", cloneDraft.package.manifest.id === "pm-fundamentals-adapted" && cloneDraft.package.manifest.version === "0.1.0" && cloneDraft.package.manifest.status === "draft" && cloneDraft.package.manifest.reviewed === "" && cloneDraft.package.content.sources.every((source) => !source.checked) && cloneDraft.release.releaseApproved === false);
+check("Clone resets identity, version, status, review evidence and approvals", /^pm-fundamentals-adapted-[a-f0-9]{8}$/.test(cloneDraft.package.manifest.id) && cloneDraft.package.manifest.version === "0.1.0" && cloneDraft.package.manifest.status === "draft" && cloneDraft.package.manifest.reviewed === "" && cloneDraft.package.content.sources.every((source) => !source.checked) && cloneDraft.release.releaseApproved === false);
 check("Clone receives the portable Workshop quality profile instead of inheriting a hidden course-specific gate", cloneDraft.package.qualityProfile?.stageCount === 9 && cloneDraft.package.qualityProfile?.minimumLessonWords === 1080 && cloneDraft.package.qualityProfile?.minimumStageBodyWords === 120 && cloneDraft.package.qualityProfile?.minimumAssignmentWords === 50 && cloneDraft.package.qualityProfile?.minimumWorkedReasoningPassages === 0);
 check("Portable clone draft records stable lineage and a shareable revision", cloneDraft.draftSchemaVersion === 2 && cloneDraft.lineage?.origin === "clone" && cloneDraft.lineage?.basedOn?.packageId === "pm-fundamentals" && cloneDraft.lineage?.revision === 2 && Boolean(cloneDraft.lineage?.lastExportedAt));
 check("Clone preserves advanced course content and embeds the source deck", cloneDraft.package.content.caseStudies.length > 0 && cloneDraft.package.content.toolkitTemplates.length > 0 && cloneDraft.package.content.capstoneSteps.length > 0 && cloneDraft.package.content.fieldGuide.length > 0 && cloneDraft.package.content.slides.length === 98 && cloneDraft.package.content.assets.length === 99);
@@ -735,6 +758,9 @@ await migratedDownload.saveAs(migratedFile);
 const migratedDraft = JSON.parse(await readFile(migratedFile, "utf8"));
 check("Legacy migration emits a traceable v2 draft with review evidence cleared", migratedDraft.draftSchemaVersion === 2 && migratedDraft.lineage?.origin === "migrated-v1" && migratedDraft.lineage?.revision === 2 && migratedDraft.package.manifest.reviewed === "" && migratedDraft.package.manifest.status === "draft" && migratedDraft.package.content.sources.every((source) => !source.checked) && migratedDraft.release.releaseApproved === false);
 
+async function confirmChecks(target) {
+  for (const name of ["subject-matter","learning-flow","handling","approved"]) await target.locator("#release-" + name).check();
+}
 const fixture = validPackage();
 const unreviewedReleaseFixture = structuredClone(fixture);
 unreviewedReleaseFixture.manifest.reviewed = "";
@@ -820,6 +846,8 @@ await page.locator('input[type="file"]').setInputFiles({
 });
 await page.waitForSelector("text=Loaded workshop-fixture-course-draft.json");
 await page.getByRole("button", { name: /Review & export/ }).click();
+check("Unbound v2 declarations require a fresh decision before exporting", await page.getByRole("button", {name:"Export training HTML"}).isDisabled() && !await page.locator("#release-approved").isChecked());
+await confirmChecks(page);
 await page.waitForSelector(".readiness.ready");
 check("A complete draft clears every blocking authoring check", (await page.locator(".issue.error").count()) === 0);
 check("Final outputs require and accept a complete human release record", !(await page.getByRole("button", { name: "Export repository ZIP" }).isDisabled()));
@@ -880,6 +908,7 @@ const hostedCanonical = strFromU8(hostedZip["workshop-fixture-hosted-course/cour
 const hostedRelease = JSON.parse(strFromU8(hostedZip["workshop-fixture-hosted-course/release-record.json"]));
 check("Hosted-course approval is bound to its bundled canonical content", hostedRelease.packageDigest?.value === createHash("sha256").update(hostedCanonical, "utf8").digest("hex"));
 
+check("Hosted and repository ZIP players match the standalone course", [strFromU8(hostedZip["workshop-fixture-hosted-course/index.html"]),strFromU8(zipped[expectedRoot + "/hosted/index.html"])].every(source => source === learnerSource));
 const learner = await context.newPage();
 const learnerErrors = [];
 learner.on("console", (message) => { if (message.type() === "error") learnerErrors.push(message.text()); });
@@ -927,6 +956,14 @@ const learnerAxe = await new AxeBuilder({ page: learner }).withTags(["wcag2a", "
 const learnerSerious = learnerAxe.violations.filter((item) => item.impact === "serious" || item.impact === "critical");
 check("Generated learner course has no serious or critical automated accessibility violations", learnerSerious.length === 0, learnerSerious.map((item) => `${item.id}: ${item.nodes[0]?.html ?? ""} ${item.nodes[0]?.failureSummary ?? ""}`).join(" | "));
 
+await learner.evaluate(() => { location.hash = "sources"; });
+await learner.locator(".source-list").waitFor();
+check("Generated Sources reflect the trainer's material, not unrelated templates", !/departmental closure|SAFe|Scrum|29 August 2026/i.test(await learner.locator("main").innerText()) && /practice guide/i.test(await learner.locator("main").innerText()));
+await learner.evaluate(() => { location.hash = "diagnostic"; });
+await learner.locator(".diagnostic-slot").getByText("Check the evidence and name the decision before acting", {exact:true}).first().click();
+await learner.getByRole("button", {name:"Show recommendation"}).click();
+const advice = await learner.locator(".diagnostic-result").innerText();
+check("A perfect diagnostic only suggests activities the course contains", /every question correctly/i.test(advice) && !/capstone|integration section/i.test(advice));
 const richFixture = richPackage();
 await page.locator('input[type="file"]').setInputFiles({
   name: "rich-workshop-fixture-course-draft.json",
@@ -935,6 +972,7 @@ await page.locator('input[type="file"]').setInputFiles({
 });
 await page.waitForSelector("text=Loaded rich-workshop-fixture-course-draft.json");
 await page.getByRole("button", { name: /Review & export/ }).click();
+await confirmChecks(page);
 await page.waitForSelector(".readiness.ready");
 check("A complete advanced and media-rich course clears blocking checks", await page.locator(".issue.error").count() === 0);
 const [richDownload] = await Promise.all([
@@ -964,6 +1002,7 @@ await page.waitForTimeout(100);
 const mobileOverflow = await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1);
 check("Course Workshop has no phone-width horizontal overflow", mobileOverflow);
 
+await exerciseIntegrity({ browser, studioFile, check, validPackage, richPackage, currentDraft, confirmChecks, tinyPng });
 await browser.close();
 await rm(qaDir, { recursive: true, force: true });
 

@@ -2833,9 +2833,14 @@ for (const view of [
   const stats = await page.evaluate(() => {
     const ctx = document.createElement("canvas").getContext("2d");
     const rows = [];
-    document.querySelectorAll("#main-content p, #main-content li").forEach((el) => {
+    const prose = Array.from(document.querySelectorAll("#main-content p, #main-content li"))
+      .filter(el => !el.children.length && el.clientWidth > 0);
+    const long = prose.filter(el => el.textContent.trim().length >= 150);
+    // On concise reference pages, measure the introduction instead of silently
+    // dropping the page from the report. Keep every long passage when present.
+    const candidates = long.length ? long : prose.filter(el => el.textContent.trim().length >= 60);
+    candidates.forEach((el) => {
       const text = el.textContent.trim();
-      if (text.length < 150 || el.children.length) return;
       const style = getComputedStyle(el);
       ctx.font = `${style.fontStyle} ${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
       rows.push(Math.round(el.getBoundingClientRect().width / (ctx.measureText(text).width / text.length)));
@@ -2844,7 +2849,10 @@ for (const view of [
     rows.sort((a, b) => a - b);
     return { median: rows[Math.floor(rows.length / 2)], max: rows[rows.length - 1], n: rows.length };
   });
-  if (!stats) continue;
+  if (!stats) {
+    check("Readable introduction available for measurement (" + view + ")", false, "No prose target found");
+    continue;
+  }
   check(
     `Prose measure stays in the readable range (${view})`,
     stats.median >= 45 && stats.median <= 78 && stats.max <= 82,

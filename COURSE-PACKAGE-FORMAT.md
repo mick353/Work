@@ -165,13 +165,15 @@ No documentation records a fixed total number of QA checks. The suite changes wi
 
 ## 8. Course Workshop boundary
 
-`Course-Authoring-Studio.html` and `docs/course-workshop/index.html` are identical builds of the trainer tool. It emits this contract, calls the same structural validator and embeds the package in the existing single-course player. It does not introduce a second learner format.
+`Course-Authoring-Studio.html` and `docs/course-workshop/index.html` share the trainer application; the hosted build also links its app manifest and icons. It emits this contract, calls the same structural validator and embeds the package in the existing single-course player. It does not introduce a second learner format.
 
 The browser tool can produce a self-contained learner HTML file, an isolated hosted-course ZIP, an editable draft or a repository package ZIP. It cannot write into the repository. Final learner/repository outputs require a structurally clean package, **Available** status and the recorded subject-matter, learning-flow, audience/handling and release declarations.
 
 The repository ZIP carries the intended `src/courses/<course-id>/` folder, canonical JSON, entry module, course-owned versioned release archive, hosted page, validation report and declared release record. `scripts/install-course-package.mjs` treats those records as untrusted input: it rejects unsafe paths or mismatched identities, recalculates structural and authoring checks, verifies that the release and validation records contain the SHA-256 digest of the exact canonical JSON, and refuses incomplete reviewer/approver identity, role, scope, reference or date before any write. The custodian still verifies the resulting Git diff and the authority behind the declarations.
 
-The implemented authoring profile covers course identity and sources; stages and sourced lesson sections; questions, scenarios and assignments; diagnostics, review cards, glossary and contrasts; worked cases; toolkit templates; complete capstones; field-guide entries; explicit source differences; worked-document exemplars; precise source/slide references; PDF or ordered-image source-deck import; and course-owned stage visuals.
+The implemented authoring profile covers course identity and sources; course sections and sourced lesson parts; questions, scenarios and assignments; diagnostics, review cards, glossary and contrasts; worked cases; toolkit templates; complete capstones; field-guide entries; explicit source differences; worked-document exemplars; precise source/slide references; PDF or ordered-image source-deck import; and course-owned section visuals.
+
+A module can specify a registered template diagram, the generic diagram or no illustration. A trainer-supplied image takes precedence. Source context belongs to the individual manifest. Case section numbers and slide ranges are derived from the linked records. Removed slide references require confirmation before release, even if the same numbers appear again.
 
 Course Workshop embeds every maintained catalogue course as a safe editable template during its build. A clone carries the complete course and its deck, then receives a new id/title, version `0.1.0`, Draft status and empty review/release state. The maintained original is not edited.
 

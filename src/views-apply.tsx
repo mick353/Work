@@ -302,9 +302,9 @@ export function FieldGuide() {
   return (
     <div className="page">
       <PageIntro
-        eyebrow="DES field guide"
+        eyebrow="Field guide"
         title="The reference half of the course"
-        body="Phase names, principles, cadence, backlog fields and roles, in one place for lookup at work. Nothing here is assessed — it exists so you do not have to reopen the deck mid-meeting."
+        body="Use these entries to look up a term, process or decision while you work."
       />
       {/* Buttons, not fragment links — the location hash is the router. */}
       <nav className="field-guide-nav" aria-label="Field guide sections">
@@ -339,7 +339,7 @@ export function FieldGuide() {
 }
 
 
-const ORIGINS: GlossaryEntry["origin"][] = ["Deck", "Scrum", "SAFe", "Government", "General"];
+const ORIGINS: GlossaryEntry["origin"][] = [...new Set(glossary.map(item => item.origin))].filter(label => label !== "All");
 
 export function Glossary() {
   const [term, setTerm] = useState("");
@@ -376,7 +376,7 @@ export function Glossary() {
       <PageIntro
         eyebrow="Glossary"
         title="Every term, and which framework it belongs to"
-        body="Product vocabulary gets muddled because four bodies of practice overlap. Each entry says where the term actually comes from, so you can tell a Scrum definition from a SAFe one from a departmental convention."
+        body="Search the terms used in this course or filter by their origin."
       />
 
       <div className="glossary-controls">
@@ -387,7 +387,7 @@ export function Glossary() {
             id="glossary-search"
             type="search"
             value={term}
-            placeholder="Try WSJF, guardrail, created need…"
+            placeholder="Search terms and definitions…"
             onChange={(event) => setTerm(event.target.value)}
           />
         </div>
@@ -455,8 +455,8 @@ export function CaseStudies({ navigate }: { navigate: (view: View) => void }) {
     <div className="page">
       <PageIntro
         eyebrow="Worked cases"
-        title="The whole method, worked on real decisions"
-        body={`Knowing what good looks like is not the same as having seen one derived. ${caseStudies.length} cases run the method on real departmental decisions, step by step, across ${caseStudies.reduce((set, study) => { study.steps.forEach((s) => set.add(s.moduleId)); return set; }, new Set()).size} course sections. Each step names the decision that was on the table before it says what the team did — so you can answer it first.`}
+        title="Follow a decision from start to finish"
+        body="Follow each case step by step. Before reading the reasoning, decide what you would do and what evidence you would need."
       />
 
       {/*
@@ -487,7 +487,7 @@ export function CaseStudies({ navigate }: { navigate: (view: View) => void }) {
                     aria-hidden="true"
                   />
                 ))}
-                <span className="case-coverage-label">{stages.length} sections</span>
+                <span className="case-coverage-label">{stages.length} {stages.length === 1 ? "section" : "sections"}</span>
               </span>
             </button>
           );
@@ -549,8 +549,8 @@ export function CaseStudies({ navigate }: { navigate: (view: View) => void }) {
       <section className="case-closing">
         <h2>What this case is for</h2>
         <p>{study.closing}</p>
-        <button className="primary" onClick={() => navigate("capstone")}>
-          Try it yourself in the capstone <ChevronRight size={18} aria-hidden="true" />
+        <button className="primary" onClick={() => navigate(capstoneBriefs.length && capstoneSteps.length ? "capstone" : "results")}>
+          {capstoneBriefs.length && capstoneSteps.length ? "Try it yourself in the capstone" : "Review learning results"} <ChevronRight size={18} aria-hidden="true" />
         </button>
       </section>
     </div>

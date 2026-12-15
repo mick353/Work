@@ -203,8 +203,10 @@ export function estimateHours(totalMinutes: number): string {
  * write has to be able to fail softly and say so.
  * ------------------------------------------------------------------ */
 
-export const STORAGE_PREFIX = "product-practice-v2";
-export const LEGACY_STORAGE_PREFIX = "product-practice-v1";
+export const previewKey = typeof document === "undefined" ? undefined :
+  document.getElementById("authored-package-data")?.dataset.preview;
+export const STORAGE_PREFIX = previewKey ? "workshop-preview:" + previewKey + ":" : "product-practice-v2";
+export const LEGACY_STORAGE_PREFIX = previewKey ? STORAGE_PREFIX : "product-practice-v1";
 
 export type StorageStatus = "ok" | "unavailable";
 

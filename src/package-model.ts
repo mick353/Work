@@ -48,6 +48,8 @@ export type LessonTable = {
 
 export type SourceReference = {
   sourceId: string;
+  /** Deleted pages must be explicitly cited again, even if their numbers are reused. */
+  removedSlides?: number[];
   /** Human-readable locator such as "page 7", "section 3.2" or "slides 12–14". */
   locator?: string;
   /** Slide numbers make a deck reference openable in the shared slide viewer. */
@@ -85,6 +87,9 @@ export type Module = {
   coreIdea: string;
   /** Optional course-owned visual. Curated packages can still use registered SVG illustrations. */
   visualAssetId?: string;
+  /** Inherit a registered visual on adaptation, choose the generic diagram or hide it. */
+  illustration?: string;
+  templateIllustration?: string;
   sections: LessonSection[];
   questions: Question[];
   scenarios: Scenario[];
@@ -148,6 +153,7 @@ export type CapstoneBrief = {
 };
 
 export type FieldGuideEntry = {
+  pendingSlides?: string;
   id: string;
   title: string;
   summary: string;
@@ -158,6 +164,7 @@ export type FieldGuideEntry = {
 };
 
 export type Divergence = {
+  pendingSlides?: string;
   id: string;
   topic: string;
   slides: string;
@@ -255,6 +262,7 @@ export type PackageManifest = {
   subtitle: string;
   publisher: string;
   sourceAuthor?: string;
+  sourceContext?: string;
   source: string;
   reviewed: string;
   status: PackageStatus;

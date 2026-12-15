@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import {
   AlertTriangle,
   Archive,
@@ -64,7 +64,13 @@ import { evaluateCourse, issueCounts, type AuthoringIssue } from "./quality";
 import { AdvancedEditor } from "./AdvancedEditor";
 import { MediaEditor } from "./MediaEditor";
 import { SlideReferencePicker } from "./SlideReferencePicker";
-import { readBrowserDraft, writeBrowserDraft } from "./storage";
+import { bindReview, calendarDate, retireChecks } from "./integrity";
+import { sectionPreview } from "./preview";
+import { removalImpact } from "./links";
+import { EditableText, StableId, TableFields } from "./StructuredFields";
+import { checkEditable } from "./check-draft";
+import { download } from "./downloads";
+import { DraftConflict, savedRevision, readBrowserDraft, writeBrowserDraft } from "./storage";
 
 type View = "instructions" | "setup" | "stages" | "supports" | "advanced" | "media" | "review";
 type IssueFilter = "all" | AuthoringIssue["severity"];
@@ -108,21 +114,9 @@ function hasReplacementSensitiveWork(entry: TrainingPackage, release: ReleaseChe
   return authoredContent || JSON.stringify(entry.manifest) !== JSON.stringify(starter.manifest) || releaseHasEvidence || lineageHasHistory;
 }
 
-function loadLocalDraft(): InitialDraft {
-  let unreadableDraftFound = false;
-  for (const key of [DRAFT_STORAGE_KEY, ...LEGACY_DRAFT_STORAGE_KEYS]) {
-    try {
-      const raw = window.localStorage.getItem(key);
-      if (!raw) continue;
-      const draft = readDraft(JSON.parse(raw) as unknown);
-      packageForExport(draft.package);
-      return draft;
-    } catch {
-      unreadableDraftFound = true;
-    }
-  }
-  const fresh = freshDraft();
-  return unreadableDraftFound ? { ...fresh, storageLoadError: STORAGE_RECOVERY_MESSAGE } : fresh;
+function verifyEditable(draft: LoadedDraft) {
+  checkEditable(packageForExport(draft.package));
+  evaluateCourse(draft.package);
 }
 
 function wordCount(value: string | undefined): number {
@@ -137,7 +131,7 @@ function formatFileSize(bytes: number): string {
 
 function releaseRecordMissing(release: ReleaseChecklist, reviewed: string): string[] {
   const missing: string[] = [];
-  if (!reviewed.trim()) missing.push("content review date");
+  if (!calendarDate(reviewed)) missing.push("content review date");
   if (!release.subjectMatterChecked) missing.push("subject matter check");
   if (!release.learningFlowChecked) missing.push("learning-flow check");
   if (!release.handlingChecked) missing.push("audience and handling check");
@@ -148,7 +142,7 @@ function releaseRecordMissing(release: ReleaseChecklist, reviewed: string): stri
   if (!release.approverRole.trim()) missing.push("approver role");
   if (!release.approvalScope.trim()) missing.push("approval scope");
   if (!release.approvalReference.trim()) missing.push("approval reference");
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(release.approvalDate.trim())) missing.push("approval date (YYYY-MM-DD)");
+  if (!calendarDate(release.approvalDate, true)) missing.push("approval date (YYYY-MM-DD)");
   return missing;
 }
 
@@ -394,13 +388,14 @@ function LearnerReference({
   onPreview: () => void;
 }) {
   const lessonParts = (stage?.sections ?? []).filter((section) => section.heading.trim()).slice(0, 3);
-  const checkCount = stage ? stage.questions.length + stage.scenarios.length : 0;
+  const questions = stage ? [...stage.questions, ...entry.content.supplementaryQuestions.filter(q => q.moduleId === stage.id)] : [];
+  const written = (items: Question[]) => items.filter(q => q.prompt.trim() && q.options.every(o => o.trim()) && q.rationale.trim()).length;
   const sourceCount = stage ? new Set(stage.sections.flatMap((section) => section.sourceIds ?? [])).size : entry.content.sources.length;
   const learnerTitle = stage?.title.trim() || entry.manifest.title.trim() || "Your course title";
   const learnerSubtitle = stage?.subtitle.trim() || entry.manifest.summary.trim() || "A concise learner-facing promise appears here.";
 
   return (
-    <details className="learner-reference" open>
+    <details className="learner-reference" open={false}>
       <summary>
         <span><span className="eyebrow">Live learner reference</span><strong>{stage ? `Section ${stage.number}: ${stage.title || "Untitled"}` : "Course overview"}</strong></span>
         <small>Updates as you write</small>
@@ -412,8 +407,9 @@ function LearnerReference({
           <p>{learnerSubtitle}</p>
           {stage && <>
             <dl className="learner-reference-stats">
-              <div><dt>Lesson parts</dt><dd>{stage.sections.length}</dd></div>
-              <div><dt>Knowledge checks</dt><dd>{checkCount}</dd></div>
+              <div><dt>Lessons written</dt><dd>{stage.sections.filter(s => s.heading.trim() && s.body.trim()).length}/{stage.sections.length}</dd></div>
+              <div><dt>Questions written</dt><dd>{written(questions)}/{questions.length}</dd></div>
+              <div><dt>Scenarios written</dt><dd>{written(stage.scenarios)}/{stage.scenarios.length}</dd></div>
               <div><dt>Sources</dt><dd>{sourceCount}</dd></div>
             </dl>
             <div className="learner-reference-outcome"><strong>Capability outcome</strong><span>{stage.outcome.trim() || "Add a clear, observable outcome for the learner."}</span></div>
@@ -432,9 +428,17 @@ function LearnerReference({
 }
 
 export function App() {
-  const [initialDraft] = useState<InitialDraft>(loadLocalDraft);
-  const [entry, setEntry] = useState<TrainingPackage>(initialDraft.package);
-  const [release, setRelease] = useState<ReleaseChecklist>(initialDraft.release);
+  const [initialDraft] = useState<InitialDraft>(freshDraft);
+  const [entry, replaceEntry] = useState<TrainingPackage>(initialDraft.package);
+  const [release, replaceRelease] = useState<ReleaseChecklist>(initialDraft.release);
+  const setRelease: typeof replaceRelease = change => {
+    setPendingSave(true);
+    replaceRelease(change);
+  };
+  const setEntry: typeof replaceEntry = (change) => {
+    setRelease(retireChecks);
+    replaceEntry(change);
+  };
   const [lineage, setLineage] = useState<DraftLineage>(initialDraft.lineage);
   const [view, setView] = useState<View>("instructions");
   const [activeStage, setActiveStage] = useState(entry.content.modules[0]?.id ?? "");
@@ -468,54 +472,100 @@ export function App() {
   ].filter(Boolean);
   const releaseReady = contentReady && statusAvailable && releaseChecksComplete;
 
-  useEffect(() => {
-    let cancelled = false;
-    void readBrowserDraft()
-      .then((stored) => {
-        if (cancelled) return;
-        if (!stored) {
-          if (!initialDraft.storageLoadError) setBrowserReady(true);
-          return;
-        }
-        const draft = readDraft(stored);
-        packageForExport(draft.package);
-        setEntry(draft.package);
-        setRelease(draft.release);
-        setLineage(draft.lineage);
-        setActiveStage(draft.package.content.modules[0]?.id ?? "");
-        setStorageLoadError("");
-        if (draft.migrationNotice) setMessage(draft.migrationNotice);
-        else if (hasReplacementSensitiveWork(draft.package, draft.release, draft.lineage)) setMessage(`Recovered “${draft.package.manifest.title || "Untitled training course"}” from this browser. Autosave is active; download a complete draft before moving the work to another device.`);
-        setBrowserReady(true);
-      })
-      .catch(() => {
-        if (cancelled) return;
-        setStorageLoadError(STORAGE_RECOVERY_MESSAGE);
-        setMessage(STORAGE_RECOVERY_MESSAGE);
-        setSaveLabel("Autosave paused — recovery required");
-        setBrowserReady(false);
-      });
-    return () => { cancelled = true; };
-  }, [initialDraft.storageLoadError]);
+  const revision = useRef("empty");
+  const writes = useRef(Promise.resolve());
+  const initialSave = useRef(false);
+  const [conflict, setConflict] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [unreadable, setUnreadable] = useState<unknown>();
+  const [pendingSave, setPendingSave] = useState(false);
 
   useEffect(() => {
-    if (!browserReady) return;
+    let cancelled = false;
+    async function restore() {
+      let stored: unknown;
+      try {
+        stored = await readBrowserDraft();
+        if (cancelled) return;
+        revision.current = savedRevision(stored);
+        if (!stored) {
+          for (const key of [DRAFT_STORAGE_KEY, ...LEGACY_DRAFT_STORAGE_KEYS]) {
+            const raw = window.localStorage.getItem(key);
+            if (raw) { stored = raw; stored = JSON.parse(raw); break; }
+          }
+        }
+        if (stored) {
+          const draft = await readDraft(stored);
+          if (cancelled) return;
+          verifyEditable(draft);
+          replaceEntry(draft.package);
+          replaceRelease(draft.release);
+          setLineage(draft.lineage);
+          setActiveStage(draft.package.content.modules[0].id);
+          setDraftBytes(new Blob([JSON.stringify(stored)]).size);
+          initialSave.current = revision.current !== "empty";
+          setSaveLabel("Saved in this browser");
+          setMessage(draft.migrationNotice ?? ("Recovered “" + (draft.package.manifest.title || "Untitled training course") + "” from this browser. Autosave is active. Save/share a copy before moving devices."));
+        }
+        setBrowserReady(true);
+      } catch (error) {
+        if (cancelled) return;
+        setUnreadable(stored);
+        const reason = stored ? STORAGE_RECOVERY_MESSAGE + " " + (error instanceof Error ? error.message : "") :
+          "Browser storage is unavailable. Use Save/share draft before closing this page.";
+        setStorageLoadError(reason);
+        setMessage(reason);
+        setSaveLabel("Autosave paused — recovery required");
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    }
+    void restore();
+    return () => { cancelled = true; };
+  }, []);
+
+  useEffect(() => {
+    if (!browserReady || conflict) return;
+    if (initialSave.current) { initialSave.current = false; return; }
     setSaveLabel("Saving…");
+    setPendingSave(true);
+    let current = true;
     const timer = window.setTimeout(() => {
-      const draft = makeDraft(entry, release, lineage);
-      void writeBrowserDraft(draft).then(() => {
+      writes.current = writes.current.then(async () => {
+        if (!current) return;
+        const draft = await bindReview(makeDraft(packageForExport(entry), release, lineage));
+        if (!current) return;
+        draft.saveToken = crypto.randomUUID();
+        await writeBrowserDraft(draft, revision.current);
+        revision.current = savedRevision(draft);
         const compact = JSON.stringify(draft);
-        setDraftBytes(new Blob([compact], { type: "application/json" }).size);
         try {
           if (compact.length < 1_500_000) window.localStorage.setItem(DRAFT_STORAGE_KEY, compact);
           else window.localStorage.removeItem(DRAFT_STORAGE_KEY);
           LEGACY_DRAFT_STORAGE_KEYS.forEach((key) => window.localStorage.removeItem(key));
-        } catch { /* IndexedDB remains the asset-capable primary store. */ }
-        setSaveLabel(`Saved in this browser at ${new Date(draft.savedAt).toLocaleTimeString("en-AU", { hour: "numeric", minute: "2-digit" })}`);
-      }).catch(() => setSaveLabel("Browser storage unavailable — download a draft"));
+        } catch { /* The IndexedDB copy was saved. */ }
+        if (!current) return;
+        setPendingSave(false);
+        setDraftBytes(new Blob([compact]).size);
+        setSaveLabel("Saved in this browser at " + new Date(draft.savedAt).toLocaleTimeString("en-AU", { hour: "numeric", minute: "2-digit" }));
+      }).catch((error) => {
+        if (error instanceof DraftConflict) {
+          setConflict(true);
+          setSaveLabel("Autosave paused — another tab saved a newer draft");
+        } else {
+          setSaveLabel("Browser storage unavailable — download a draft");
+        }
+      });
     }, (entry.content.assets?.length ?? 0) > 30 ? 900 : 250);
-    return () => window.clearTimeout(timer);
-  }, [browserReady, entry, lineage, release]);
+    return () => { current = false; window.clearTimeout(timer); };
+  }, [browserReady, conflict, entry, lineage, release]);
+
+  useEffect(() => {
+    if (!pendingSave || !draftHasWork) return;
+    const warn = (e: BeforeUnloadEvent) => { e.preventDefault(); e.returnValue = true; };
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [pendingSave, draftHasWork]);
 
   useEffect(() => {
     if (!entry.content.modules.some((stage) => stage.id === activeStage)) {
@@ -529,44 +579,42 @@ export function App() {
     }
   }, [counts.errors, counts.warnings, issueFilter, view]);
 
-  useEffect(() => {
+  // Focus the destination as part of the same commit. A deferred callback
+  // can steal the cursor from a field the trainer has already started editing.
+  useLayoutEffect(() => {
     if (focusRequest === 0) return;
-    const timer = window.setTimeout(() => {
-      const pendingIssue = pendingIssueRef.current;
-      let target: HTMLElement | null = null;
-      if (pendingIssue && pendingIssue.area === view) {
-        target = pendingIssue.targetId ? document.getElementById(pendingIssue.targetId) : null;
-        if (target) {
-          for (let parent = target.closest("details"); parent; parent = parent.parentElement?.closest("details") ?? null) {
-            parent.open = true;
-          }
-        }
-      }
-      if (!target) {
-        target = document.querySelector<HTMLElement>("#studio-main .page-heading h1, #studio-main .instruction-hero h1, #studio-main .empty-panel h1");
-      }
+    const pendingIssue = pendingIssueRef.current;
+    let target: HTMLElement | null = null;
+    if (pendingIssue && pendingIssue.area === view) {
+      target = pendingIssue.targetId ? document.getElementById(pendingIssue.targetId) : null;
       if (target) {
-        if (!target.matches("input, textarea, select, button, summary, [tabindex]")) target.tabIndex = -1;
-        if (pendingIssue) {
-          target.scrollIntoView({ block: "center" });
-          target.focus({ preventScroll: true });
-        } else {
-          target.focus({ preventScroll: true });
-          window.scrollTo({ top: 0 });
-          window.requestAnimationFrame(() => window.scrollTo({ top: 0 }));
+        for (let parent = target.closest("details"); parent; parent = parent.parentElement?.closest("details") ?? null) {
+          parent.open = true;
         }
+      }
+    }
+    if (!target) {
+      target = document.querySelector<HTMLElement>("#studio-main .page-heading h1, #studio-main .instruction-hero h1, #studio-main .empty-panel h1");
+    }
+    if (target) {
+      if (!target.matches("input, textarea, select, button, summary, [tabindex]")) target.tabIndex = -1;
+      if (pendingIssue) {
+        target.scrollIntoView({ block: "center" });
+        target.focus({ preventScroll: true });
       } else {
+        target.focus({ preventScroll: true });
         window.scrollTo({ top: 0 });
       }
-      if (pendingIssue) {
-        setFocusAnnouncement(`Moved to ${pendingIssue.title}. ${pendingIssue.detail}`);
-        pendingIssueRef.current = null;
-      } else {
-        const label = NAV.find((item) => item.id === view)?.label ?? "Course Workshop";
-        setFocusAnnouncement(`${label} step opened.`);
-      }
-    }, 0);
-    return () => window.clearTimeout(timer);
+    } else {
+      window.scrollTo({ top: 0 });
+    }
+    if (pendingIssue) {
+      setFocusAnnouncement(`Moved to ${pendingIssue.title}. ${pendingIssue.detail}`);
+      pendingIssueRef.current = null;
+    } else {
+      const label = NAV.find((item) => item.id === view)?.label ?? "Course Workshop";
+      setFocusAnnouncement(`${label} step opened.`);
+    }
   }, [focusRequest, view]);
 
   const updateManifest = <K extends keyof TrainingPackage["manifest"]>(key: K, value: TrainingPackage["manifest"][K]) => {
@@ -615,8 +663,11 @@ export function App() {
       setMessage("A course must retain at least one section.");
       return;
     }
-    if (!window.confirm(`Remove Section ${stage.number}, “${stage.title || stage.id}”, and its linked support content?`)) return;
-    setEntry((current) => removeStage(current, stage.id));
+    const removed = entry.content.slides.filter(s => s.stage === stage.id).map(s => s.n);
+    const impact = removalImpact(entry, removed);
+    const caseSteps = entry.content.caseStudies.flatMap(study => study.steps.filter(step => step.moduleId === stage.id));
+    if (!window.confirm(`Remove Section ${stage.number}, “${stage.title || stage.id}”, its linked support content, ${removed.length} slides and ${caseSteps.length} case steps?` + impact.warning)) return;
+    setEntry(removeStage(impact.entry, stage.id));
   };
 
   const changeStageId = (oldId: string, value: string) => {
@@ -632,10 +683,10 @@ export function App() {
   const handleImport = async (file: File | undefined) => {
     if (!file) return;
     try {
-      const imported = readDraft(await readJsonFile(file));
-      packageForExport(imported.package);
+      const imported = await readDraft(await readJsonFile(file));
+      verifyEditable(imported);
       if ((draftHasWork || storageLoadError) && !window.confirm(`Load “${file.name}” and replace the current browser draft? Download the current draft first if you may need it again.`)) return;
-      setEntry(imported.package);
+      replaceEntry(imported.package);
       setRelease(imported.release);
       setLineage(imported.lineage);
       setActiveStage(imported.package.content.modules[0]?.id ?? "");
@@ -643,7 +694,7 @@ export function App() {
       setBrowserReady(true);
       setIssueFilter("error");
       setView("instructions");
-      setMessage(imported.migrationNotice ?? `Loaded ${file.name} (draft ${imported.lineage.draftId}, revision ${imported.lineage.revision}). Review the checks before exporting.`);
+      setMessage(`Loaded ${file.name}. ${imported.migrationNotice ?? "Review the checks before exporting."}`);
     } catch (error) {
       setMessage(error instanceof Error ? error.message : String(error));
     } finally {
@@ -674,20 +725,26 @@ export function App() {
     setCloneProgress(`Copying ${template.content.modules.length} course ${pluralize(template.content.modules.length, "section")} and ${template.content.slides.length} source ${pluralize(template.content.slides.length, "slide")}…`);
     await new Promise<void>((resolve) => window.setTimeout(resolve, 0));
     const clone = structuredClone(template);
+    clone.content.modules = clone.content.modules.map(m => {
+      const key = m.illustration ?? template.manifest.id + ":" + m.id;
+      return {...m, illustration: key, templateIllustration: m.templateIllustration ?? key};
+    });
+    const origin = createDraftLineage("clone", { packageId: template.manifest.id, packageVersion: template.manifest.version });
     clone.manifest = {
       ...clone.manifest,
-      id: `${template.manifest.id}-adapted`,
+      id: template.manifest.id.slice(0, 44) + "-adapted-" + origin.draftId.slice(-8),
       title: `Adapted ${template.manifest.title}`,
       version: "0.1.0",
       status: "draft",
       reviewed: "",
     };
+    delete clone.manifest.sourceContext;
     clone.content.contentReviewed = "";
     clone.content.sources = clone.content.sources.map((source) => ({ ...source, checked: "" }));
     clone.qualityProfile = workshopQualityProfile(clone.content.modules.length);
     setEntry(clone);
     setRelease({ ...EMPTY_RELEASE_CHECKLIST });
-    setLineage(createDraftLineage("clone", { packageId: template.manifest.id, packageVersion: template.manifest.version }));
+    setLineage(origin);
     setActiveStage(clone.content.modules[0]?.id ?? "");
     setStorageLoadError("");
     setBrowserReady(true);
@@ -700,30 +757,51 @@ export function App() {
     setCloneProgress("");
   };
 
-  const downloadPortableDraft = () => {
-    const draft = exportDraft(entry, release, lineage);
-    setLineage(draft.lineage);
+  const downloadPortableDraft = async () => {
+    const draft = await exportDraft(entry, release, lineage);
+    setLineage(current => current === lineage ? draft.lineage : current);
+    if (conflict || !browserReady) setPendingSave(false);
     setMessage(`Saved portable draft ${draft.lineage.draftId}, revision ${draft.lineage.revision}. Anyone who loads it can continue from this exact checkpoint.`);
   };
 
-  const preview = () => {
-    if (!contentReady) return;
-    const url = URL.createObjectURL(new Blob([learnerHtml(entry)], { type: "text/html" }));
-    window.open(url, "_blank", "noopener,noreferrer");
+  const [testRun, setTestRun] = useState(() => crypto.randomUUID());
+  const partial = useMemo(() => view === "stages" && currentStage && entry.content.modules.length > 1 ?
+    sectionPreview(entry, currentStage.id) : undefined, [entry, view, currentStage]);
+  const launchPreview = (sample: TrainingPackage, key: string) => {
+    const tab = window.open("about:blank", "_blank");
+    if (!tab) {
+      setMessage("The preview could not open. Allow pop-ups for Course Workshop and try again.");
+      window.scrollTo({ top: 0 });
+      return;
+    }
+    tab.opener = null;
+    const html = learnerHtml(sample, key);
+    if (location.protocol === "file:") {
+      // A blob:null document cannot access local storage. Inherit the offline
+      // editor's origin but isolate all progress via the preview prefix.
+      // Only the bundled player template + escaped JSON may be written here.
+      tab.document.open();
+      tab.document.write(html);
+      tab.document.close();
+      return;
+    }
+    const url = URL.createObjectURL(new Blob([html], { type: "text/html" }));
+    tab.location.replace(url);
     window.setTimeout(() => URL.revokeObjectURL(url), 60_000);
   };
+  const preview = () => {
+    if (contentReady) launchPreview(entry, testRun);
+  };
+  const reference = <LearnerReference key={view} entry={entry} stage={currentStage} view={view} canPreview={contentReady} onPreview={preview} />;
 
   const renderInstructions = () => (
     <div className="workspace-stack instructions-page">
       <div className="instruction-hero">
         <div>
           <span className="eyebrow">Start here · Course Workshop {__STUDIO_VERSION__}</span>
-          <h1>Build the course here. Release it deliberately.</h1>
-          <p>
-            Course Workshop turns trainer-authored material into the same package used by Product Practice. It works
-            locally, keeps drafts in this browser and separates writing from release so an unfinished course cannot
-            alter the learner site.
-          </p>
+          <h1>Create or continue a course</h1>
+          <p>Start blank, adapt a published course or open a draft someone shared with you.</p>
+          <button type="button" className="secondary" onClick={() => importRef.current?.click()}><Upload size={16}/>Open saved JSON</button>
         </div>
         <div className="instruction-principle">
           <ShieldCheck size={28} />
@@ -740,6 +818,7 @@ export function App() {
         </div>
       </Card>
 
+      {reference}
       <Card title="Start with these three essentials" eyebrow="A simple first pass">
         <div className="first-pass-grid">
           <article><span>1</span><div><strong>Set the course promise</strong><p>Add the audience, title, outcome and sources. These explain why the course exists and what learners will be able to do.</p></div></article>
@@ -800,12 +879,12 @@ export function App() {
         </Card>
       </div>
 
-      <Card title="Using a copied repository offline" eyebrow="No GitHub access required for authoring">
+      <details className="lesson-format"><summary>For release custodians · install or host an approved package</summary>
         <div className="offline-flow">
           <FolderGit2 size={25} />
           <div>
             <p>Open <code>Course-Authoring-Studio.html</code> from the copied repository. Author and export in the browser. A release custodian with Node.js can then inspect or install the exported package:</p>
-            <pre><code>{`npm install
+            <pre tabIndex={0} aria-label="Offline release commands"><code>{`npm ci
 npm run course:inspect -- path/to/course-package.zip
 npm run course:install -- path/to/course-package.zip
 # or host it at its own URL without adding it to the catalogue
@@ -814,7 +893,7 @@ npm run verify`}</code></pre>
             <p>GitHub is only needed when the approved repository changes are deliberately pushed for online publication.</p>
           </div>
         </div>
-      </Card>
+      </details>
 
       <section className="release-boundary">
         <AlertTriangle size={22} />
@@ -834,17 +913,19 @@ npm run verify`}</code></pre>
       <Card title="Course identity" eyebrow="What learners will see">
         <div className="form-grid">
           <InputField id="manifest-title" label="Course title" required value={entry.manifest.title} onChange={(value) => {
-            const wasDefault = entry.manifest.id === "new-course";
+            const suggest = (title: string) => (slugify(title).slice(0, 54).replace(/-+$/, "") || "course") + "-" + lineage.draftId.slice(-8);
+            const wasDefault = entry.manifest.id === "new-course" || (lineage.revision === 1 && entry.manifest.status !== "available" && entry.manifest.id === suggest(entry.manifest.title));
             setEntry((current) => ({
               ...current,
-              manifest: { ...current.manifest, title: value, id: wasDefault ? (slugify(value) || "new-course") : current.manifest.id },
+              manifest: { ...current.manifest, title: value, id: wasDefault ? suggest(value) : current.manifest.id },
             }));
           }} />
-          <InputField id="manifest-id" label="Stable course id" required value={entry.manifest.id} onChange={(value) => updateManifest("id", slugify(value))} hint="Lowercase words and hyphens. Do not change after release." />
+          <StableId id="manifest-id" label="Stable course id" value={entry.manifest.id} onCommit={value => updateManifest("id", value)} hint="A unique id keeps learner progress separate. Use lowercase words and hyphens. Keep it unchanged after release." />
           <InputField id="manifest-subtitle" label="Subtitle" required value={entry.manifest.subtitle} onChange={(value) => updateManifest("subtitle", value)} />
           <InputField id="manifest-publisher" label="Publisher / owning team" required value={entry.manifest.publisher} onChange={(value) => updateManifest("publisher", value)} />
           <InputField id="manifest-version" label="Content version" required value={entry.manifest.version} onChange={(value) => updateManifest("version", value)} hint="Semantic version, such as 0.1.0 or 1.0.0" />
           <label className="field"><span>Status</span><select id="manifest-status" value={entry.manifest.status} onChange={(event) => updateManifest("status", event.target.value as TrainingPackage["manifest"]["status"])}><option value="draft">Draft — still being written</option><option value="in-development">In development — under review</option><option value="available">Available — approved for learners</option><option value="retired">Retired — no new delivery</option></select><small>Status is metadata. Final outputs also require all checks and release confirmations.</small></label>
+          <TextAreaField label="Source guidance (optional)" value={entry.manifest.sourceContext ?? ""} onChange={value => updateManifest("sourceContext", value || undefined)} hint="Explain which sources govern decisions and which give examples. This appears on Sources." rows={3} />
           <InputField label="Source author (optional)" value={entry.manifest.sourceAuthor ?? ""} onChange={(value) => updateManifest("sourceAuthor", value || undefined)} />
         </div>
         <TextAreaField id="manifest-source" label="Governing source description" value={entry.manifest.source} onChange={(value) => updateManifest("source", value)} hint="Name the departmental material, standard or evidence base the course is built from" />
@@ -876,7 +957,8 @@ npm run verify`}</code></pre>
               </summary>
               <div className="source-editor-body">
                 <div className="form-grid">
-                <InputField id={`source-${index}-id`} label="Source id" value={sourceItem.id} hint="The stable link used by lessons, the field guide and media. Do not rename after release." onChange={(value) => {
+                <StableId id={`source-${index}-id`} label="Source id" value={sourceItem.id} hint="The stable link used by lessons, the field guide and media. Do not rename after release." onCommit={(value) => {
+                  if (entry.content.sources.some(s => s.id === value)) { setMessage("That source id is already used. The original id and links have been kept."); return; }
                   setEntry((current) => renameSourceId(current, sourceItem.id, value));
                 }} />
                 <InputField id={`source-${index}-title`} label="Title" value={sourceItem.title} hint="The source name learners will see in attribution chips." onChange={(value) => {
@@ -896,7 +978,13 @@ npm run verify`}</code></pre>
                 <TextAreaField id={`source-${index}-note`} label="How this source is used" hint="State whether it governs the course, supports a claim, supplies a worked example or provides comparison practice." value={sourceItem.note} onChange={(value) => {
                   const sources = [...entry.content.sources]; sources[index] = { ...sourceItem, note: value }; updateContent("sources", sources);
                 }} rows={3} />
-                {entry.content.sources.length > 1 && <button type="button" className="text-danger" onClick={() => updateContent("sources", entry.content.sources.filter((_, sourceIndex) => sourceIndex !== index))}><Trash2 size={16} aria-hidden="true" /> Remove source</button>}
+                {entry.content.sources.length > 1 && <button type="button" className="text-danger" onClick={() => {
+                  if (lessonUses + guideUses + mediaUses || entry.content.modules.some(m => m.sections.some(part => part.sourceReferences?.some(ref => ref.sourceId === sourceItem.id))) || entry.content.fieldGuide.some(g => g.sourceReferences?.some(ref => ref.sourceId === sourceItem.id))) {
+                    window.alert("This source is in use. Unlink it in Teach, Apply & reference or Media before removing it.");
+                    return;
+                  }
+                  if (window.confirm("Remove this source from the draft?")) updateContent("sources", entry.content.sources.filter((_, sourceIndex) => sourceIndex !== index));
+                }}><Trash2 size={16} aria-hidden="true" /> Remove source</button>}
               </div>
             </details>;
           })}
@@ -925,11 +1013,13 @@ npm run verify`}</code></pre>
     return (
       <div className="workspace-stack">
         <div className="page-heading with-action">
-          <div><span className="eyebrow">3 · Teach</span><h1>Build the learning sequence</h1><p>Explain the idea before testing it. A course section combines lesson parts, recall, applied decisions and a writing task.</p></div>
+          <div><span className="eyebrow">3 · Teach</span><h1>Edit a section</h1></div>
           <EmptyButton onClick={addCourseStage}>Add course section</EmptyButton>
         </div>
-        <StepConnection>The active course section is the shared anchor for Teach, Reinforce, case steps and media. Changing its stable id updates those links together; changing its learner-facing title does not break them.</StepConnection>
         <StageTabs entry={entry} active={stage.id} setActive={setActiveStage} />
+        <StepConnection>The active course section is the shared anchor for Teach, Reinforce, case steps and media. Changing its stable id updates those links together; changing its learner-facing title does not break them.</StepConnection>
+        {entry.content.modules.length > 1 && <div className="trial-row"><button type="button" className="secondary" disabled={!partial} onClick={() => partial && launchPreview(partial, testRun + "-" + stage.id + "-section")}><Eye size={16}/>Try this section</button><small>{partial ? "Opens a separate one-section preview with its own test results." : "Finish course setup and this section’s Teach and Reinforce fields to try it on its own."}</small></div>}
+        {reference}
         <div className="stage-linkage-summary" aria-label={`Connections for Section ${stage.number}`}>
           <strong>Connected to this section</strong>
           <span>{linkedDiagnostics} diagnostic{linkedDiagnostics === 1 ? "" : "s"}</span>
@@ -938,7 +1028,7 @@ npm run verify`}</code></pre>
           <span>{linkedContrasts} contrast{linkedContrasts === 1 ? "" : "s"}</span>
           <span>{linkedCaseSteps} case step{linkedCaseSteps === 1 ? "" : "s"}</span>
           <span>{linkedSlides} source slide{linkedSlides === 1 ? "" : "s"}</span>
-          <span>{stage.visualAssetId ? "Custom section visual" : "Default section illustration"}</span>
+          <span>{stage.visualAssetId ? "Custom section visual" : stage.illustration === "none" ? "No illustration" : stage.illustration?.includes(":") ? "Template diagram" : "Default section illustration"}</span>
         </div>
         <Card title={`Section ${stage.number}: ${stage.title || "Untitled"}`} eyebrow="Identity and outcome" actions={<button type="button" className="icon-danger" title="Remove course section" aria-label={`Remove Section ${stage.number}`} onClick={() => deleteStage(stage)}><Trash2 size={18} /></button>}>
           <GuidancePanel title="Show a well-shaped course section">
@@ -946,7 +1036,7 @@ npm run verify`}</code></pre>
             <p><strong>Core idea:</strong> One memorable explanation—not a list of topics. Each lesson section should establish, demonstrate or apply that idea.</p>
           </GuidancePanel>
           <div className="form-grid">
-            <InputField id={`stage-${stage.id}-id`} label="Stable section id" value={stage.id} onChange={(value) => changeStageId(stage.id, value)} hint="Used by questions, progress and support content" />
+            <StableId id={`stage-${stage.id}-id`} label="Stable section id" value={stage.id} onCommit={(value) => changeStageId(stage.id, value)} hint="Used by questions, progress and support content" />
             <InputField id={`stage-${stage.id}-title`} label="Title" value={stage.title} onChange={(value) => updateStage(stage.id, (item) => ({ ...item, title: value }))} />
             <InputField id={`stage-${stage.id}-subtitle`} label="Subtitle" value={stage.subtitle} onChange={(value) => updateStage(stage.id, (item) => ({ ...item, subtitle: value }))} />
             <div className="read-only-field"><span>Source deck coverage</span><strong>{stage.slides || "No deck slides assigned"}</strong><small>Assign imported slides to this section in Media & source deck. The learner reference is updated automatically.</small></div>
@@ -971,6 +1061,12 @@ npm run verify`}</code></pre>
                 <TextAreaField label="Worked example (optional)" value={section.example ?? ""} onChange={(value) => updateStage(stage.id, (item) => {
                   const sections = [...item.sections]; sections[index] = { ...section, example: value || undefined }; return { ...item, sections };
                 })} rows={3} />
+                <details className="lesson-format" id={`stage-${stage.id}-section-${index}-format`}>
+                  <summary>Bullet list and table · {section.bullets?.length ?? 0} bullets · {section.table ? "Table included" : "No table"}</summary>
+                  <EditableText label="Bullet points (one per line)" rows={4} value={(section.bullets ?? []).join("\n")}
+                    onChange={value => updateStage(stage.id, item => ({...item, sections:item.sections.map((part, i) => i === index ? {...part, bullets:value.split("\n")} : part)}))} />
+                  <TableFields table={section.table} onChange={table => updateStage(stage.id, item => ({...item, sections:item.sections.map((part, i) => i === index ? {...part, table} : part)}))} />
+                </details>
                 <fieldset id={`stage-${stage.id}-section-${index}-source`} className="source-picker"><legend>Sources for this section</legend><p>Selecting a source displays its attribution in the lesson. Add a locator when the claim comes from a particular page, section or imported slide.</p>{entry.content.sources.map((sourceItem) => {
                   const selected = (section.sourceIds ?? []).includes(sourceItem.id);
                   const reference = section.sourceReferences?.find((item) => item.sourceId === sourceItem.id);
@@ -986,14 +1082,14 @@ npm run verify`}</code></pre>
                     const sections = [...item.sections];
                     const currentSection = sections[index];
                     const references = (currentSection.sourceReferences ?? []).filter((item) => item.sourceId !== sourceItem.id);
-                    references.push({ sourceId: sourceItem.id, locator: value || undefined, slideNumbers: reference?.slideNumbers });
+                    references.push({ ...reference, sourceId: sourceItem.id, locator: value || undefined, slideNumbers: reference?.slideNumbers });
                     sections[index] = { ...currentSection, sourceReferences: references };
                     return { ...item, sections };
-                  })} /><SlideReferencePicker slides={entry.content.slides} assets={entry.content.assets ?? []} value={reference?.slideNumbers} onChange={(slideNumbers) => updateStage(stage.id, (item) => {
+                  })} /><SlideReferencePicker slides={entry.content.slides} assets={entry.content.assets ?? []} sourceId={sourceItem.id} pending={reference?.removedSlides?.join(", ")} onConfirm={() => updateStage(stage.id, item => ({...item, sections:item.sections.map((part, i) => i !== index ? part : {...part, sourceReferences:part.sourceReferences?.map(r => r.sourceId === sourceItem.id ? {...r, removedSlides:undefined} : r)})}))} value={reference?.slideNumbers} onChange={(slideNumbers) => updateStage(stage.id, (item) => {
                     const sections = [...item.sections];
                     const currentSection = sections[index];
                     const references = (currentSection.sourceReferences ?? []).filter((item) => item.sourceId !== sourceItem.id);
-                    references.push({ sourceId: sourceItem.id, locator: reference?.locator, slideNumbers: slideNumbers.length ? slideNumbers : undefined });
+                    references.push({ ...reference, sourceId: sourceItem.id, locator: reference?.locator, slideNumbers: slideNumbers.length ? slideNumbers : undefined });
                     sections[index] = { ...currentSection, sourceReferences: references };
                     return { ...item, sections };
                   })} /></div>}</div>;
@@ -1005,6 +1101,13 @@ npm run verify`}</code></pre>
         <div id={`stage-${stage.id}-questions`}><Card title="Knowledge questions" eyebrow={`${stage.questions.length} in this course section`} actions={<EmptyButton onClick={() => updateStage(stage.id, (item) => ({ ...item, questions: [...item.questions, blankQuestion(item.id, nextNumericId(`${item.id}-question`, item.questions.map((question) => question.id)))] }))}>Add question</EmptyButton>}>
           {stage.questions.map((question, index) => <QuestionEditor key={question.id} question={question} label={`Question ${index + 1}`} onChange={(next) => updateStageQuestion(stage.id, "questions", index, next)} onRemove={stage.questions.length > 4 ? () => updateStage(stage.id, (item) => ({ ...item, questions: item.questions.filter((_, itemIndex) => itemIndex !== index) })) : undefined} />)}
         </Card></div>
+        <Card title="Additional quiz questions" eyebrow="Included in the learner question pool" actions={<EmptyButton onClick={() => updateContent("supplementaryQuestions", [...entry.content.supplementaryQuestions, blankQuestion(stage.id, nextNumericId(stage.id + "-extra", packageForExport(entry).content.practiceQuestions.map(q => q.id)))])}>Add extra question</EmptyButton>}>
+          <p>These optional questions can appear on any attempt, alongside the main knowledge questions. Review them when adapting a template.</p>
+          {entry.content.supplementaryQuestions.filter(q => q.moduleId === stage.id).map((q,i) =>
+            <QuestionEditor key={q.id} question={q} label={"Extra question " + (i+1)}
+              onChange={next => updateContent("supplementaryQuestions", entry.content.supplementaryQuestions.map(old => old.id === q.id ? next : old))}
+              onRemove={() => updateContent("supplementaryQuestions", entry.content.supplementaryQuestions.filter(old => old.id !== q.id))} />)}
+        </Card>
         <div id={`stage-${stage.id}-scenarios`}><Card title="Decision scenarios" eyebrow="Two applied choices are required">
           {stage.scenarios.map((scenario, index) => <QuestionEditor key={scenario.id} question={scenario} label={`Scenario ${index + 1}`} scenario onChange={(next) => updateStageQuestion(stage.id, "scenarios", index, next)} />)}
         </Card></div>
@@ -1040,9 +1143,10 @@ npm run verify`}</code></pre>
     const contrasts = entry.content.contrasts.filter((item) => item.moduleId === stage.id);
     return (
       <div className="workspace-stack">
-        <div className="page-heading"><span className="eyebrow">4 · Reinforce</span><h1>Make the learning retrievable and usable</h1><p>These elements are short by design. They help learners find gaps, recall the idea later and distinguish good practice from a plausible substitute.</p></div>
-        <StepConnection>Everything on this page is attached to the active course section shown below. Use the section tabs before editing. Diagnostics identify gaps; review cards support later recall; glossary and contrast entries appear in the course reference views.</StepConnection>
+        <div className="page-heading"><span className="eyebrow">4 · Reinforce</span><h1>Reinforce a section</h1></div>
         <StageTabs entry={entry} active={stage.id} setActive={setActiveStage} />
+        <StepConnection>Everything on this page is attached to the active course section above. Check its name before editing. Diagnostics identify gaps; review cards support later recall; glossary and contrast entries appear in the course reference views.</StepConnection>
+        {reference}
         <div id={`support-${stage.id}-diagnostic`}><Card title="Diagnostic question" eyebrow="Kept separate from the section knowledge check" actions={<EmptyButton onClick={() => replaceStageItems("diagnosticQuestions", stage.id, [...diagnostics, blankQuestion(stage.id, nextNumericId(`${stage.id}-diagnostic`, diagnostics.map((question) => question.id)))])}>Add diagnostic</EmptyButton>}>
           {diagnostics.map((question, index) => <QuestionEditor key={question.id} question={question} label={`Diagnostic ${index + 1}`} onChange={(next) => {
             const items = [...diagnostics]; items[index] = next as Question; replaceStageItems("diagnosticQuestions", stage.id, items);
@@ -1068,21 +1172,21 @@ npm run verify`}</code></pre>
     const firstAreaWithIssues = reviewAreas.find((area) => filteredIssues.some((issue) => issue.area === area.id));
     const humanDecisionCount = [release.subjectMatterChecked, release.learningFlowChecked, release.handlingChecked, release.releaseApproved].filter(Boolean).length;
     const releaseDetails = [
-      { id: "manifest-reviewed", complete: Boolean(entry.manifest.reviewed.trim()) },
+      { id: "manifest-reviewed", complete: calendarDate(entry.manifest.reviewed) },
       { id: "release-reviewer-name", complete: Boolean(release.reviewerName.trim()) },
       { id: "release-reviewer-role", complete: Boolean(release.reviewerRole.trim()) },
       { id: "release-approver-name", complete: Boolean(release.approverName.trim()) },
       { id: "release-approver-role", complete: Boolean(release.approverRole.trim()) },
       { id: "release-approval-scope", complete: Boolean(release.approvalScope.trim()) },
       { id: "release-approval-reference", complete: Boolean(release.approvalReference.trim()) },
-      { id: "release-approval-date", complete: /^\d{4}-\d{2}-\d{2}$/.test(release.approvalDate.trim()) },
+      { id: "release-approval-date", complete: calendarDate(release.approvalDate, true) },
     ];
     const releaseDetailCount = releaseDetails.filter((item) => item.complete).length;
-    const focusReleaseTarget = (targetId: string, title: string, area: AuthoringIssue["area"] = "review") => navigateIssue({ id: `release-${targetId}`, severity: "note", area, targetId, title, detail: "Complete this release requirement." });
+    const focusReleaseTarget = (targetId: string, title: string, area: AuthoringIssue["area"] = "review", stageId?: string) => navigateIssue({ stageId, id: `release-${targetId}`, severity: "note", area, targetId, title, detail: "Complete this release requirement." });
     const coverageRows = entry.content.modules.map((stage) => ({
       stage,
       sections: stage.sections.length,
-      checks: stage.questions.length + stage.scenarios.length,
+      checks: stage.questions.length + stage.scenarios.length + entry.content.supplementaryQuestions.filter(q => q.moduleId === stage.id).length,
       diagnostics: entry.content.diagnosticQuestions.filter((item) => item.moduleId === stage.id).length,
       cards: entry.content.flashcards.filter((item) => item.moduleId === stage.id).length,
       cases: entry.content.caseStudies.reduce((total, study) => total + study.steps.filter((step) => step.moduleId === stage.id).length, 0),
@@ -1111,7 +1215,7 @@ npm run verify`}</code></pre>
           <table className="coverage-table">
             <thead><tr><th>Course section</th><th>Lesson parts</th><th>Questions + scenarios</th><th>Diagnostics</th><th>Review cards</th><th>Case steps</th><th>Sources</th><th>Media</th></tr></thead>
             <tbody>{coverageRows.map((row) => <tr key={row.stage.id}>
-              <th scope="row"><button type="button" onClick={() => focusReleaseTarget(`stage-${row.stage.id}-title`, `Section ${row.stage.number}: ${row.stage.title || "Untitled"}`, "stages")}>{row.stage.number}. {row.stage.title || "Untitled"}</button></th>
+              <th scope="row"><button type="button" onClick={() => focusReleaseTarget(`stage-${row.stage.id}-title`, `Section ${row.stage.number}: ${row.stage.title || "Untitled"}`, "stages", row.stage.id)}>{row.stage.number}. {row.stage.title || "Untitled"}</button></th>
               <td>{row.sections}</td><td>{row.checks}</td><td>{row.diagnostics}</td><td>{row.cards}</td><td>{row.cases}</td><td>{row.sources}</td><td>{row.media}</td>
             </tr>)}</tbody>
           </table>
@@ -1149,14 +1253,12 @@ npm run verify`}</code></pre>
           <div className={humanDecisionCount === 4 ? "complete" : "incomplete"}><span>Human decisions</span><strong>{humanDecisionCount} of 4 recorded</strong>{humanDecisionCount < 4 && <button type="button" onClick={() => focusReleaseTarget(["release-subject-matter", "release-learning-flow", "release-handling", "release-approved"].find((_, index) => ![release.subjectMatterChecked, release.learningFlowChecked, release.handlingChecked, release.releaseApproved][index]) ?? "release-subject-matter", "Human release decision")}>Complete next</button>}</div>
           <div className={releaseDetailCount === releaseDetails.length ? "complete" : "incomplete"}><span>Release details</span><strong>{releaseDetailCount} of {releaseDetails.length} complete</strong>{releaseDetailCount < releaseDetails.length && <button type="button" onClick={() => focusReleaseTarget(releaseDetails.find((item) => !item.complete)?.id ?? "manifest-reviewed", "Release detail")}>Complete next</button>}</div>
         </div>
-        <div className="release-checklist">
-          <label className="release-option"><input id="release-subject-matter" type="checkbox" checked={release.subjectMatterChecked} onChange={(event) => setRelease((current) => ({ ...current, subjectMatterChecked: event.target.checked }))} /><span><strong>Subject matter checked</strong><small>A competent reviewer checked material claims against the named governing sources.</small></span></label>
-          <label className="release-option"><input id="release-learning-flow" type="checkbox" checked={release.learningFlowChecked} onChange={(event) => setRelease((current) => ({ ...current, learningFlowChecked: event.target.checked }))} /><span><strong>Learning flow checked</strong><small>A reviewer completed the course in order, including feedback, scenarios and the assignment.</small></span></label>
-          <label className="release-option"><input id="release-handling" type="checkbox" checked={release.handlingChecked} onChange={(event) => setRelease((current) => ({ ...current, handlingChecked: event.target.checked }))} /><span><strong>Audience and handling checked</strong><small>The custodian confirmed who may receive it and that no unsuitable or sensitive material will be exposed.</small></span></label>
-          <label className="release-option"><input id="release-approved" type="checkbox" checked={release.releaseApproved} onChange={(event) => setRelease((current) => ({ ...current, releaseApproved: event.target.checked }))} /><span><strong>Release approved</strong><small>The accountable team has authorised this version for learner use.</small></span></label>
-          <label className="release-option advisory-option"><input type="checkbox" checked={release.advisoriesReviewed} onChange={(event) => setRelease((current) => ({ ...current, advisoriesReviewed: event.target.checked }))} /><span><strong>Advisory warnings reviewed (optional)</strong><small>Use this when the reviewer has considered the suggestions and deliberately wants to leave one or more in place. It records the decision but never turns a warning into a blocker.</small></span></label>
-        </div>
-        <div className="form-grid release-record-fields">
+        {release.previousDecision && <details className="prior-review"><summary>Previous review retained for reference only</summary>
+          <p>The draft changed or the earlier checks could not be matched. Confirm the checklist for the current version.</p>
+          <p>Reviewer: {release.previousDecision.reviewerName || "Not recorded"} · Approver: {release.previousDecision.approverName || "Not recorded"} · {release.previousDecision.approvalDate} · {release.previousDecision.approvalReference}</p>
+        </details>}
+        <p>Enter the release details first, then confirm the checks. Editing the course or these details resets the confirmations.</p>
+        <div className="form-grid release-record-fields" onChangeCapture={() => setRelease(retireChecks)}>
           <InputField id="manifest-reviewed" label="Content review date" required value={entry.manifest.reviewed} onChange={(value) => updateManifest("reviewed", value)} hint="Record this only after a person has completed the content review. Use an unambiguous date, for example 21 August 2026." />
           <InputField id="release-reviewer-name" label="Reviewer name" required value={release.reviewerName} onChange={(value) => setRelease((current) => ({ ...current, reviewerName: value }))} hint="Person who completed the subject and learning-flow review" />
           <InputField id="release-reviewer-role" label="Reviewer role" required value={release.reviewerRole} onChange={(value) => setRelease((current) => ({ ...current, reviewerRole: value }))} hint="Role or team that establishes the reviewer's competence and remit" />
@@ -1166,18 +1268,27 @@ npm run verify`}</code></pre>
           <InputField id="release-approval-reference" label="Approval reference" required value={release.approvalReference} onChange={(value) => setRelease((current) => ({ ...current, approvalReference: value }))} hint="Meeting, email, ticket or document reference — do not include secrets" />
           <InputField id="release-approval-date" label="Approval date" required type="date" value={release.approvalDate} onChange={(value) => setRelease((current) => ({ ...current, approvalDate: value }))} />
         </div>
+        <div className="release-checklist">
+          <label className="release-option"><input id="release-subject-matter" type="checkbox" checked={release.subjectMatterChecked} onChange={(event) => setRelease((current) => ({ ...current, subjectMatterChecked: event.target.checked }))} /><span><strong>Subject matter checked</strong><small>A competent reviewer checked material claims against the named governing sources.</small></span></label>
+          <label className="release-option"><input id="release-learning-flow" type="checkbox" checked={release.learningFlowChecked} onChange={(event) => setRelease((current) => ({ ...current, learningFlowChecked: event.target.checked }))} /><span><strong>Learning flow checked</strong><small>A reviewer completed the course in order, including feedback, scenarios and the assignment.</small></span></label>
+          <label className="release-option"><input id="release-handling" type="checkbox" checked={release.handlingChecked} onChange={(event) => setRelease((current) => ({ ...current, handlingChecked: event.target.checked }))} /><span><strong>Audience and handling checked</strong><small>The custodian confirmed who may receive it and that no unsuitable or sensitive material will be exposed.</small></span></label>
+          <label className="release-option"><input id="release-approved" type="checkbox" checked={release.releaseApproved} onChange={(event) => setRelease((current) => ({ ...current, releaseApproved: event.target.checked }))} /><span><strong>Release approved</strong><small>The accountable team has authorised this version for learner use.</small></span></label>
+          <label className="release-option advisory-option"><input type="checkbox" checked={release.advisoriesReviewed} onChange={(event) => setRelease((current) => ({ ...current, advisoriesReviewed: event.target.checked }))} /><span><strong>Advisory warnings reviewed (optional)</strong><small>Use this when the reviewer has considered the suggestions and deliberately wants to leave one or more in place. It records the decision but never turns a warning into a blocker.</small></span></label>
+        </div>
         <div className={`release-status-line ${entry.manifest.status === "available" ? "complete" : "incomplete"}`}>
           {entry.manifest.status === "available" ? <Check size={18} /> : <AlertTriangle size={18} />}
           <span>{entry.manifest.status === "available" ? "Course status is Available." : "Final outputs also require Course setup → Status to be Available."}</span>
         </div>
         <div className={`release-gate-summary ${releaseReady ? "complete" : "incomplete"}`} role="status">
-          {releaseReady ? <><Check size={18} /><span><strong>Final outputs unlocked.</strong> Warnings are advisory only and will remain in the validation report.</span></> : <><AlertTriangle size={18} /><div><strong>Final outputs are locked for these reasons:</strong><ul>{releaseGateReasons.map((reason) => <li key={reason}>{reason}.</li>)}</ul><small>Preview is available now because there are no blocking content errors. Complete the gates above; no warning needs to be “cleared” to proceed.</small></div></>}
+          {releaseReady ? <><Check size={18} /><span><strong>Final outputs unlocked.</strong> Warnings are advisory only and will remain in the validation report.</span></> : <><AlertTriangle size={18} /><div><strong>Final outputs are locked for these reasons:</strong><ul>{releaseGateReasons.map((reason) => <li key={reason}>{reason}.</li>)}</ul><small>{contentReady ? "Preview is available. Finish the release checks for final downloads." : "Full preview is locked until the blocking issues above are resolved."} Advisory warnings never block exports.</small></div></>}
         </div>
       </Card>
       <Card title="Generate outputs" eyebrow="Choose the delivery route">
         <p id="final-output-status" className={`export-gate-status ${releaseReady ? "ready" : "locked"}`}>{releaseReady ? <><Check size={16} />Final outputs are ready. {counts.warnings ? `${counts.warnings} advisory warning${counts.warnings === 1 ? "" : "s"} will be carried in the validation report.` : "There are no advisory warnings."}</> : <><AlertTriangle size={16} />Locked until: {releaseGateReasons.join("; ")}. This is not caused by advisory warnings.</>}</p>
         <div className="export-grid">
-          <article><div className="export-icon"><Eye size={24} /></div><h3>Preview</h3><p>Open the actual single-course learner player without declaring a release. Use this for the full learning-flow review.</p><button type="button" className="secondary" disabled={!contentReady} aria-describedby="final-output-status" onClick={preview}><Eye size={17} />Preview course</button></article>
+          <article><div className="export-icon"><Eye size={24} /></div><h3>Preview</h3><p>Open the actual single-course learner player without declaring a release. Use this for the full learning-flow review.</p><button type="button" className="secondary" disabled={!contentReady} aria-describedby="final-output-status" onClick={preview}><Eye size={17} />Preview course</button><button type="button" disabled={!contentReady} className="secondary" onClick={() => {
+            const key = crypto.randomUUID(); setTestRun(key); launchPreview(entry, key);
+          }}>Start a fresh test</button><small>Preview resumes this session’s test. A fresh test starts at zero and leaves learner progress alone.</small></article>
           <article><div className="export-icon"><FileText size={24} /></div><h3>Standalone learner course</h3><p>One self-contained offline HTML file. Share it directly; it has no authoring controls, catalogue or switcher.</p><button type="button" className="primary" disabled={!releaseReady} aria-describedby="final-output-status" title={releaseReady ? "Export the approved standalone learner course" : `Locked: ${releaseGateReasons.join("; ")}`} onClick={() => exportLearnerHtml(entry)}><Download size={17} />Export training HTML</button></article>
           <article><div className="export-icon"><FolderGit2 size={24} /></div><h3>Individually hosted course</h3><p>A small ZIP containing an <code>index.html</code> for its own <code>training/&lt;course-id&gt;/</code> web address.</p><button type="button" className="primary" disabled={!releaseReady} aria-describedby="final-output-status" title={releaseReady ? "Export the approved hosted-course ZIP" : `Locked: ${releaseGateReasons.join("; ")}`} onClick={() => exportHostedCourse(entry, release)}><Download size={17} />Export hosted-course ZIP</button></article>
           <article><div className="export-icon"><Archive size={24} /></div><h3>Repository package</h3><p>The canonical course folder, hosted page, release evidence and metadata used by the controlled inspect/install commands.</p><button type="button" className="primary" disabled={!releaseReady} aria-describedby="final-output-status" title={releaseReady ? "Export the approved repository package" : `Locked: ${releaseGateReasons.join("; ")}`} onClick={() => exportDeveloperPackage(entry, issues, release)}><Download size={17} />Export repository ZIP</button></article>
@@ -1188,6 +1299,7 @@ npm run verify`}</code></pre>
     </div>
   };
 
+  if (loading) return <main role="status">Opening your Workshop draft…</main>;
   const currentIndex = NAV.findIndex((item) => item.id === view);
   const viewIssues = issues.filter((issue) => issue.area === view && issue.severity === "error").length;
 
@@ -1203,7 +1315,7 @@ npm run verify`}</code></pre>
         <div className="privacy-banner"><ShieldCheck size={17} /><span>Local only. Draft content is not uploaded.</span></div>
         <label className="mobile-step-picker"><span>Current step</span><select value={view} onChange={(event) => navigateTo(event.target.value as View)}>{NAV.map((item, index) => {
           const errors = issues.filter((issue) => issue.area === item.id && issue.severity === "error").length;
-          const state = errors ? untouchedDraft ? "not started" : `${errors} blocker${errors === 1 ? "" : "s"}` : "complete";
+          const state = item.id === "review" ? releaseReady ? "ready" : counts.errors ? "blocked" : "review pending" : errors ? untouchedDraft ? "not started" : `${errors} blocker${errors === 1 ? "" : "s"}` : "complete";
           return <option key={item.id} value={item.id}>{index + 1}. {item.label} — {state}</option>;
         })}</select></label>
         <nav className="desktop-step-nav" aria-label="Course authoring steps">{NAV.map((item, index) => {
@@ -1223,8 +1335,14 @@ npm run verify`}</code></pre>
       </aside>
       <main id="studio-main" className="studio-main" tabIndex={-1}>
         <header className="topbar"><div><span className="course-kicker">Current draft · revision {lineage.revision}</span><strong>{entry.manifest.title || "Untitled training course"}</strong></div><div className="topbar-meta"><span>v{entry.manifest.version}</span><span>{entry.content.modules.length} {pluralize(entry.content.modules.length, "section")}</span><span>{hasDurationEvidence ? `${packageForExport(entry).content.totalMinutes} min` : "Duration pending"}</span></div></header>
+        {conflict && <div className="notice notice-critical recovery-banner" role="alert">
+          <span>Another tab saved a newer draft. Autosave here is paused to protect both copies. Save/share this copy before reopening the latest one.</span>
+          <button type="button" className="secondary" onClick={downloadPortableDraft}>Download this copy</button>
+          <button type="button" className="secondary" onClick={() => { if (window.confirm("Reload the latest saved draft? Unsaved work in this tab will close.")) window.location.reload(); }}>Reload latest</button>
+        </div>}
+        {storageLoadError && unreadable != null && <button type="button" className="secondary" onClick={() => download("workshop-recovery.json", typeof unreadable === "string" ? unreadable : JSON.stringify(unreadable), "application/json")}>Download original for recovery</button>}
         {message && <div className={`notice ${storageLoadError && message === storageLoadError ? "notice-critical" : ""}`} role={storageLoadError && message === storageLoadError ? "alert" : "status"}><CircleHelp size={18} /><span>{message}</span><button type="button" aria-label="Dismiss message" onClick={() => setMessage("")}>×</button></div>}
-        <div className="studio-workspace"><LearnerReference entry={entry} stage={currentStage} view={view} canPreview={contentReady} onPreview={preview} />{view === "instructions" ? renderInstructions() : view === "setup" ? renderSetup() : view === "stages" ? renderStages() : view === "supports" ? renderSupports() : view === "advanced" ? <AdvancedEditor entry={entry} setEntry={setEntry} /> : view === "media" ? <MediaEditor entry={entry} setEntry={setEntry} setMessage={setMessage} /> : renderReview()}</div>
+        <div className="studio-workspace" key={lineage.draftId + view}>{!["instructions","stages","supports"].includes(view) && reference}{view === "instructions" ? renderInstructions() : view === "setup" ? renderSetup() : view === "stages" ? renderStages() : view === "supports" ? renderSupports() : view === "advanced" ? <AdvancedEditor entry={entry} setEntry={setEntry} /> : view === "media" ? <MediaEditor entry={entry} setEntry={setEntry} setMessage={setMessage} /> : renderReview()}</div>
         <footer className="step-footer">
           <button type="button" className="secondary" disabled={currentIndex === 0} onClick={() => navigateTo(NAV[currentIndex - 1]?.id ?? "instructions")}><ChevronLeft size={17} />Previous</button>
           <span>{viewIssues ? `${viewIssues} content blocker${viewIssues === 1 ? "" : "s"} in this step · ${counts.errors} across the course` : counts.errors ? `No content blockers in this step · ${counts.errors} across the course` : view === "review" && !releaseReady ? "Content is clear. Complete the release record here to unlock final outputs." : "No content blockers in this step"}</span>

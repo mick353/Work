@@ -61,11 +61,11 @@ export function WorkedExample() {
         ))}
       </dl>
 
-      <article className="exemplar-doc" aria-label={`${exemplar.title} closure report`}>
+      <article className="exemplar-doc" aria-label={`${exemplar.title} worked example`}>
         <header className="exemplar-doc-head">
           <span className="eyebrow">{manifest.publisher}</span>
           <h2>{exemplar.title}</h2>
-          <p>Project Closure Report</p>
+          <p>{exemplar.tab}</p>
         </header>
 
         {exemplar.sections.map((section) => (

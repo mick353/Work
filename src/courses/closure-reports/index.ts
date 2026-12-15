@@ -34,6 +34,7 @@ export const closureReports: TrainingPackage = {
     source: "the DEWR Project Closure Report Template, Tier 3 form, Project Closure Factsheet and closure announcement",
     reviewed: CLOSURE_REVIEWED,
     status: "available",
+    sourceContext: "This course distinguishes the departmental closure requirements that form its spine from whole-of-government comparators and assurance guidance. The DEWR templates, factsheet and P3M framework govern the departmental process; DTA material tests digital closure quality, Finance and ANAO sources add assurance and performance expectations, National Archives guidance governs records, and UK Government benefits guidance is explicitly comparator practice.",
     summary:
       "Writing a closure report that survives an audit — marked claims, transferred benefits, lessons that change behaviour, a settled financial and records position, and a handover that works once the team has gone.",
     arc: "From evidence to signed handover",

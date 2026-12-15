@@ -194,7 +194,7 @@ export function SearchView({ navigate }: { navigate: Navigate }) {
           type="search"
           value={term}
           autoFocus
-          placeholder="Try WSJF, guardrail, iteration path, Closure…"
+          placeholder="Search for a topic, term or phrase…"
           onChange={(event) => setTerm(event.target.value)}
         />
       </div>
@@ -225,14 +225,8 @@ export function SearchView({ navigate }: { navigate: Navigate }) {
  * ------------------------------------------------------------------ */
 
 export function Sources({ navigate }: { navigate: Navigate }) {
-  const builtFromDeck = slides.length > 0;
-  const sourceLinksReviewed = "29 August 2026";
-  const frameworkBoundary = builtFromDeck
-    ? "This course distinguishes source-deck teaching, Scrum definitions, SAFe prioritisation guidance and Australian Government standards. They can work together, but they are not interchangeable and none of them is a single mandated method. In particular: epics, features and Program Increments are not Scrum terms, and the DES delivery phases are not the DTA service phases."
-    : "This course distinguishes the departmental closure requirements that form its spine from whole-of-government comparators and assurance guidance. The DEWR templates, factsheet and P3M framework govern the departmental process; DTA material tests digital closure quality, Finance and ANAO sources add assurance and performance expectations, National Archives guidance governs records, and UK Government benefits guidance is explicitly comparator practice.";
-  const currencyNote = builtFromDeck
-    ? `Reference links checked ${sourceLinksReviewed}; course content reviewed ${CONTENT_REVIEWED}. This internal learning aid is built from the departmental deck. Use current departmental guidance and the Digital Service Standard for operational decisions; where this material differs, the current source governs.`
-    : `Reference links checked ${sourceLinksReviewed}; course content reviewed ${CONTENT_REVIEWED}. This internal learning aid is built from departmental closure documents. Use current controlled templates and departmental, Finance or DTA guidance for operational decisions; where this material differs, the current source governs.`;
+  const frameworkBoundary = manifest.sourceContext?.trim() || "Use the source notes below to distinguish requirements from examples and further reading.";
+  const currencyNote = CONTENT_REVIEWED ? "Course content reviewed " + CONTENT_REVIEWED + ". Individual source checks are shown where recorded." : "Course content review pending.";
   const sourceGroups = [
     {
       id: "foundations",
@@ -287,7 +281,7 @@ export function Sources({ navigate }: { navigate: Navigate }) {
       <PageIntro
         eyebrow="Research and provenance"
         title="What the system is built on"
-        body={`This course is built from ${manifest.source}. Primary and authoritative sources clarify framework boundaries, update government guidance and explain the learning method.`}
+        body={`This course is built from ${manifest.source}. Each entry explains how the material supports the course.`}
       />
 
       <section className="method-note">
@@ -307,9 +301,9 @@ export function Sources({ navigate }: { navigate: Navigate }) {
       <section className="boundary-note">
         <strong>Framework boundary</strong>
         <p>{frameworkBoundary}</p>
-        <button className="text-button" onClick={() => navigate("divergences")}>
+        {divergences.length > 0 && <button className="text-button" onClick={() => navigate("divergences")}>
           See what this course adds to its source material <ChevronRight size={16} aria-hidden="true" />
-        </button>
+        </button>}
       </section>
 
       <p className="currency-note">{currencyNote}</p>
@@ -388,17 +382,9 @@ export function Divergences() {
       <PageIntro
         eyebrow="Course additions"
         title={`What this course adds to ${sourceName}`}
-        body={
-          hasSlides
-            ? "The deck is a briefing — it has one session to cover the whole of product management, so it earns its brevity. This course has longer, and spends some of it going further in a few places. Those places are listed here rather than left for you to discover, so that when you use the deck's wording at work you know exactly where the extra depth came from."
-            : "The source documents are a template and its guidance: they set out what a closure report must contain, and they do not set out how to make each part good. This course spends time on that, and on material the documents do not reach at all. Those places are listed here, so that when you follow the template at work you know which of this is departmental requirement and which is this course's reasoning."
-        }
+        body="These notes show where the course adds an example, interpretation or explanation and why."
       />
-      <p className="divergence-note">
-        {hasSlides
-          ? "Nothing here replaces the deck. Where a team already shares an artefact in the deck's format — a hypothesis statement, a problem statement — keep using it. The additions below are for your own reasoning behind it."
-          : "Nothing here replaces the template. Where the department asks for a section, a table or a rating, use the departmental form and wording. The additions below are for the judgement you apply while filling it in."}
-      </p>
+      <p className="divergence-note">Nothing here replaces {sourceName}. Follow the current governing material when making decisions.</p>
       <div className="divergence-list">
         {divergences.map((item) => (
           <article key={item.id} className="divergence">

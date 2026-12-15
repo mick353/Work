@@ -19,7 +19,7 @@ The learner-facing product does not change. Course Workshop embeds the existing 
 
 **The delivery foundation exists.** `npm run export:course -- <course-id>` produces a standalone HTML file and a web folder containing only a selected repository course. Course Workshop uses the same player for browser-generated courses. Its repository package can be inspected, added to the combined catalogue and/or installed as an individual `training/<course-id>/` route through overwrite-safe commands. The export, authoring and release suites verify these paths.
 
-**Current authoring profile.** The complete package profile is editable: identity and sources; lesson stages; assessment, scenarios and assignments; diagnostics, cards, glossary and contrasts; worked cases; toolkit; capstone; field guide; source differences; worked-document exemplars; precise source/slide references; a PDF or image source deck; and course-owned stage visuals. The Workshop includes a five-part planning blueprint, point-of-authoring examples, cross-step connection guidance, live source-usage summaries and active-stage linkage summaries. Newly created and cloned courses begin with review evidence blank; checks are grouped/filterable and navigate to the relevant focused field; step changes reset position/focus. Large decks render in batches with visible clone progress. Asset-rich drafts autosave in IndexedDB and remain portable as downloaded JSON. A transferred draft is a complete copy, not shared editing or automatic merge. The Workshop provides live checks, preview, standalone learner export, a hosted-course ZIP and a controlled repository ZIP. The browser never writes into the repository. The Workshop itself is published under `course-workshop/` without user draft data.
+**Current authoring profile.** Trainers can edit sections, lesson lists and tables, primary and supplementary questions, scenarios, assignments, diagnostics, cards, glossary, contrasts, worked cases, tools, capstones, reference material, exemplars and source links. They can choose or replace illustrations, import deck pages and test a section separately. Built-in diagram artwork and the learner interface remain developer-managed.
 
 **Safe reuse exists.** Every maintained catalogue course is embedded as an editable template. Cloning makes a separate Draft, resets identity/version/review/release state and preserves the complete content and deck. It never updates the released source course in place.
 
@@ -34,15 +34,19 @@ The learner-facing product does not change. Course Workshop embeds the existing 
 - When stored learner work belongs to a different or previously unrecorded course version, the player asks whether to keep it or start that course fresh. It never silently resets another course or person-level settings.
 - The self-contained Workshop has a 12 MB build budget. Exceeding it blocks the build and forces a deliberate decision about embedded templates/media.
 
-**Implemented usability pass:**
+**Draft integrity and usability:**
+
+- Reject structurally unreadable or ambiguous drafts before replacement; detect competing saves and let the trainer keep both versions separately.
+- Tie confirmations to the reviewed content and release details. Re-check affected citations when replacing slides. Keep learner and Workshop preview progress separate.
+- Check real trainer handover, including recovery from an interrupted edit and a changed source deck, before wider adoption.
 
 - Learner review counts now use one definition everywhere: only scheduled cards can be “due”; cards not yet attempted are reported separately. Existing progress, schedules, mastery and attempt history are read without migration or reset.
-- The learner source register is grouped by role, shows the stages or field-guide areas that cite each source, and shows the source's own checked date.
-- Course Workshop has an explicit stage selector with position and previous/next controls, while retaining the stage tabs for quick switching.
+- The learner source register is grouped by role, shows the sections or field-guide areas that cite each source, and shows the source's own checked date.
+- Course Workshop has an explicit section selector with position and previous/next controls, while retaining the section tabs for quick switching.
 - Source editors can open the registered learner link directly for checking. Review opens the first relevant issue group for a worked draft, while a blank draft remains calm and collapsed.
-- Review now includes a per-stage coverage matrix and separate progress for course status, four human decisions and eight release-record details. Each incomplete gate can take the trainer to its next field.
+- Review now includes a per-section coverage matrix and separate progress for course status, four human decisions and eight release-record details. Each incomplete gate can take the trainer to its next field.
 - Autosave reports the latest local save time and the header displays the portable draft revision. These are authoring cues only; they do not alter released course versions.
-- Hidden file inputs used only behind visible import buttons are removed from sequential keyboard focus, while stage-image uploads retain a clearly named, visibly focused keyboard control.
+- Hidden file inputs used only behind visible import buttons are removed from sequential keyboard focus, while section-image uploads retain a clearly named, visibly focused keyboard control.
 - Learner Results now opens with a plain-language interpretation and next action, names recent scored activities, counts mixed practice and diagnostics, turns missed items into an expandable revision list, reports practical flashcard queue states without imposing a weeks-long completion path, and shows actual study dates instead of an unlabelled heatmap. The underlying attempts, mastery and review schedules are unchanged.
 
 **External evidence still required before calling the authoring product organisationally production-ready:**
@@ -71,7 +75,7 @@ Progress is `localStorage`, so it is per-browser and per-device. A learner's pho
 
 ## Accounts
 
-There is no login, account, application backend, telemetry or central user-data collection today. Learner answers and trainer drafts remain in the browser unless a person downloads or distributes them. Those local files can still contain personal, sensitive or internal information and must be handled according to their content; “local only” does not mean “no data to protect.”
+The learner and authoring applications require no login or central account. The separate voluntary [trainer feedback form](TRAINER-FEEDBACK-OPERATIONS.md) stores submitted feedback centrally. Learner answers and trainer drafts remain in the browser unless a person downloads or distributes them. Those local files can still contain personal, sensitive or internal information and must be handled according to their content; “local only” does not mean “no data to protect.”
 
 If registration is ever needed, prefer email one-time codes or magic links over passwords — more secure, and nothing to reset. Note that collecting email addresses means holding personal information, which is a materially different proposition from where this sits now.
 

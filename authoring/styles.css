@@ -41,7 +41,7 @@
 }
 
 * { box-sizing: border-box; }
-html { scroll-behavior: smooth; }
+html { scroll-padding-top: 94px; scroll-padding-bottom: 80px; }
 body { margin: 0; min-width: 320px; min-height: 100vh; background: var(--canvas); }
 button, input, textarea, select { font: inherit; }
 button { cursor: pointer; }
@@ -157,7 +157,7 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-
 .topbar-meta { display: flex; align-items: center; gap: 8px; }
 .topbar-meta span { padding: 5px 9px; color: var(--dewr-graphite); border: 1px solid var(--line); border-radius: 999px; background: rgba(255,255,255,.72); font-size: .69rem; font-weight: 700; }
 .notice { display: flex; align-items: center; gap: 9px; margin: 18px clamp(24px, 4vw, 58px) 0; padding: 11px 13px; color: var(--dewr-spruce); border: 1px solid #b8d8d4; border-radius: 10px; background: var(--information-soft); font-size: .82rem; }
-.notice span { flex: 1; }
+.notice span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .notice button { color: inherit; border: 0; background: transparent; font-size: 1.35rem; line-height: 1; }
 .notice-critical { color: var(--warning); border-color: #dfca8a; background: var(--warning-soft); }
 .studio-workspace { max-width: 1220px; margin: 0 auto; padding: 44px clamp(24px, 4vw, 58px) 86px; }
@@ -604,7 +604,9 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-
   .learner-reference-surface, .learner-reference-note { padding: 14px; }
   .learner-reference-stats > div { min-width: 0; flex: 1 1 86px; }
   .page-heading h1 { font-size: 2.18rem; }
-  .page-heading.with-action { display: grid; align-items: start; }
+  .page-heading.with-action { display: grid; align-items: start; gap: 4px; }
+  .page-heading.with-action h1 { font-size: 1.75rem; }
+  .stage-switcher label, .stage-switcher select { min-width: 0; }
   .instruction-hero, .instruction-grid, .workflow-list, .form-grid, .contrast-editor, .release-checklist, .release-progress, .connection-map, .connection-steps { grid-template-columns: 1fr; }
   .blueprint-list { grid-template-columns: 1fr; }
   .status-guide > div, .output-guide > div { grid-template-columns: 1fr; gap: 5px; }
@@ -625,6 +627,36 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-
   .step-footer .primary { grid-column: 3; }
 }
 
+.lesson-format, .prior-review, .format-fields, .pending-citation {
+  min-width: 0; padding: 14px; background: var(--surface, white); border: 1px solid var(--line);
+  border-radius: 12px; font-size: .84rem; overflow-wrap: anywhere;
+}
+.lesson-format summary, .prior-review summary { cursor: pointer; font-weight: 750; color: var(--dewr-spruce); }
+.lesson-format[open] > summary { margin-bottom: 14px; }
+.format-fields, .lesson-format[open] > .field { display: grid; gap: 10px; margin-bottom: 10px; }
+.pending-citation, .prior-review { border-left: 4px solid var(--dewr-yellow); }
+.trial-row, .recovery-banner { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; }
+.media-dialog { max-width: min(90vw, 30rem); border: 1px solid var(--line); border-radius: 14px; padding: 18px; overflow-wrap: anywhere; }
+.media-dialog::backdrop { background: rgb(15 29 26 / 55%); }
+.trial-row small { color: var(--muted); }
+.recovery-banner span { min-width: min(100%, 240px); }
+.notice.recovery-banner button { font-size: .8rem; border: 1px solid currentColor; }
+.offline-flow pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+.instruction-hero h1 { font-size: clamp(1.7rem, 3.2vw, 2.7rem); }
+@media (max-width: 980px) {
+  .sidebar-actions { grid-template-columns: repeat(2, minmax(0,1fr)); }
+  .sidebar-actions button, .sidebar-actions a.feedback-action { min-height: 44px; }
+  .draft-backup-note { order: 2; }
+  .studio-brand { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; }
+  .studio-brand strong { font-size: .9rem; }
+  .studio-brand span { display: none; }
+  .sidebar-status { display: block; padding: 4px 0; margin: 0; }
+  .sidebar-status > span { display: none; }
+  .sidebar-status small { margin-top: 2px; }
+  .studio-workspace { padding-top: 16px; }
+  .trial-row .secondary { width: 100%; }
+  .instruction-hero { padding: 20px; gap: 12px; }
+}
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
   * { transition-duration: .01ms !important; animation-duration: .01ms !important; }

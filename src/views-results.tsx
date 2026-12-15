@@ -417,8 +417,7 @@ export function Results({
                 <h2>Something you can show someone</h2>
                 <p>
                   A plain statement of what this browser recorded. It is not a certificate and nobody has verified it —
-                  print it or save it as PDF for a capability plan or a performance conversation, alongside the capstone
-                  brief you wrote.
+                  print it or save it as PDF for a capability plan or a performance conversation.
                 </p>
               </div>
               <button className="primary" onClick={() => window.print()}>
