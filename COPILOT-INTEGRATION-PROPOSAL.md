@@ -54,7 +54,7 @@ See [LEARNING-SYSTEM-DIRECTION.md](LEARNING-SYSTEM-DIRECTION.md), [COURSE-WORKSH
 
 ### Trainer assistance is the sensible first use
 
-Course Workshop already knows the active course, stage, source register, assessment item and quality profile. That makes small, bounded assistance more useful and safer than an unstructured general chat.
+Course Workshop already knows the active course, section, source register, assessment item and quality profile. That makes small, bounded assistance more useful and safer than an unstructured general chat.
 
 Possible trainer capabilities include:
 
@@ -73,13 +73,13 @@ When a governing source changes, Copilot could compare the old and new material 
 
 ```text
 Potentially affected
-- Stage 3 explanation
+- Section 3 explanation
 - Question CR-3-07
 - Scenario CR-S3-02
 - Flashcard CR-F21
 
 No apparent impact found
-- Stages 1, 2 and 5 to 12
+- Sections 1, 2 and 5 to 12
 
 Human judgement required
 - Meaning of revised delegation wording

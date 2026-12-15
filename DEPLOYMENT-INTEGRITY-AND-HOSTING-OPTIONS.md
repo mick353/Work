@@ -19,7 +19,7 @@ Product Practice is designed around a reusable course package rather than a sing
 A course is represented as a `TrainingPackage` containing:
 
 - a manifest that identifies the course, version and provenance; and
-- the course content, including learning stages, assessment, practice material, references and embedded assets.
+- the course content, including course sections, assessment, practice material, references and embedded assets.
 
 Course Workshop produces the same package structure used by the learner application. This is important because it means a course does not need to be rewritten for different delivery methods.
 

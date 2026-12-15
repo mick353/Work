@@ -9,7 +9,7 @@ A course is one `TrainingPackage`:
 ```text
 TrainingPackage
 ├── manifest   identity, provenance, schema and course version
-└── content    stages, assessment, practice, applied work, references and assets
+└── content    sections, assessment, practice, applied work, references and assets
 ```
 
 The canonical TypeScript contract is `src/package-model.ts`. `src/package-validation.ts` checks the structure at runtime before the player starts. Curated repository courses use TypeScript, but the contract contains data only: no functions, React components or storage objects belong inside a package. Course Workshop emits the same boundary as JSON.
@@ -28,7 +28,7 @@ Every course owns one source folder and one optional public-asset folder:
 ```text
 src/courses/<course-id>/
   index.ts       manifest and complete TrainingPackage assembly
-  course.ts      stages, lessons, questions, scenarios and sources
+  course.ts      sections, lessons, questions, scenarios and sources
   reference.ts   cards, glossary, cases, capstone, toolkit and field guide
   slides.ts      optional generated slide metadata
   exemplar.ts    optional worked document
@@ -43,7 +43,7 @@ Files may be split further when a course becomes large, but no course may import
 `index.ts` must:
 
 1. assemble all content owned by the course;
-2. derive stage minutes rather than accepting authored totals;
+2. derive section minutes rather than accepting authored totals;
 3. set `slideAssetBase` when slides exist;
 4. export the package as both a named export and the default export.
 
@@ -57,7 +57,7 @@ The default export is what the selected-course build imports without needing cou
 
 - patch: corrections that do not change the curriculum or meaning of recorded progress;
 - minor: additive lessons, practice or reference material that remains compatible with existing progress;
-- major: a breaking curriculum change, such as replacing or re-identifying stages.
+- major: a breaking curriculum change, such as replacing or re-identifying sections.
 
 Changing `version` does not change the storage namespace. On first use of a changed or previously unrecorded version, the player explains the mismatch and asks the learner to **keep saved work** or **start this version fresh**. Starting fresh clears only that package's state; other courses and person-level settings remain. A new course id is still required when old and new curricula must coexist. Do not silently rename an id: existing browser progress would appear to vanish.
 
@@ -67,7 +67,7 @@ The repository holds one active version of each course. Isolated builds also ret
 
 `src/package-catalog.ts` is the combined catalogue. Register a course by importing its entry module and adding that package to `catalogPackages`.
 
-The catalogue is validated before `trainingPackages` is exported. A package that has an unsupported schema, invalid semantic version, duplicate stage/source ids, missing source references, invalid assessment structure or an unsafe slide path fails before the learner UI renders.
+The catalogue is validated before `trainingPackages` is exported. A package that has an unsupported schema, invalid semantic version, duplicate section/source ids, missing source references, invalid assessment structure or an unsafe slide path fails before the learner UI renders.
 
 Views never import a course folder. `src/content.ts` resolves the active package and exposes stable names to the shared player.
 
@@ -84,7 +84,7 @@ Slide data in a standalone export is keyed by the same relative path used by the
 Course Workshop uses the same player through a different, self-contained asset route:
 
 - `PackageContent.assets` contains PNG, JPEG or WebP data URLs only;
-- `Module.visualAssetId` selects an embedded image for a stage;
+- `Module.visualAssetId` selects an embedded image for a section;
 - `Slide.assetId` selects an embedded source-slide image;
 - `LessonSection.sourceReferences` and `FieldGuideEntry.sourceReferences` add human locators and optional slide numbers to an existing source id.
 
@@ -92,7 +92,7 @@ The runtime validator rejects unknown asset/source ids, duplicate slide numbers,
 
 Allowed syntax is not source authority: a release custodian must still confirm that every HTTPS address is the intended governing or supporting source and that the package is suitable for its stated audience.
 
-Stage ids only need to be unique inside one course. Shared-player mappings that sit outside a package must therefore use both identities. Curated illustrations are registered as `<package-id>:<stage-id>`; an authored `visualAssetId` takes precedence, and a course-neutral SVG remains the fallback.
+Section ids only need to be unique inside one course. Shared-player mappings that sit outside a package must therefore use both identities. Curated illustrations are registered as `<package-id>:<stage-id>`; an authored `visualAssetId` takes precedence, and a course-neutral SVG remains the fallback.
 
 ## 6. Export modes
 
@@ -168,6 +168,8 @@ No documentation records a fixed total number of QA checks. The suite changes wi
 `Module.simulation` holds a situation, opening question, two or three paths and debrief. Each path has a choice, immediate result, next question and two or three responses with consequences. This is unscored. The structural validator rejects incomplete paths at release. `manifest.format: "awareness"` selects the short teaching profile; absence retains standard behaviour. A source can carry an optional ISO `reviewBy` date. Draft-lineage review reminders, checkpoint history and returned comments are not learner data. Use the current Workshop and installer for new features. Older HTML exports do not update themselves.
 
 ## 8. Course Workshop boundary
+
+The [worked mini-course](COURSE-WORKSHOP.md#help-inside-workshop) is a trainer-only example, not a maintained catalogue course. Its portable JSON uses the ordinary draft contract with a new identity and no release evidence. Authoring guidance is not part of exported learner content.
 
 `Course-Authoring-Studio.html` and `docs/course-workshop/index.html` share the trainer application; the hosted build also links its app manifest and icons. It emits this contract, calls the same structural validator and embeds the package in the existing single-course player. It does not introduce a second learner format.
 

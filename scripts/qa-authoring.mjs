@@ -347,7 +347,7 @@ check("Blank and template starting choices are presented together before the wor
 }));
 await page.getByRole("button", { name: /Course setup/ }).click();
 check("Course setup keeps release evidence out of the drafting fields", await page.getByLabel("Content review date").count() === 0 && await page.getByLabel("Checked").inputValue() === "");
-check("Course setup explains downstream ids and shows live source usage", await page.locator(".step-connection").count() === 1 && /0 lesson sections.*0 guide entries.*0 media items/is.test(await page.locator(".linkage-summary").innerText()));
+check("Course setup explains downstream ids and shows live source usage", await page.locator(".step-connection").count() === 1 && /0 lesson parts.*0 guide entries.*0 media items/is.test(await page.locator(".linkage-summary").innerText()));
 await page.getByRole("button", { name: /Media & source deck/ }).click();
 check("An incomplete source is labelled and never selected as the deck source", await page.getByLabel("Deck source").inputValue() === "" && /source-1 — incomplete/i.test(await page.getByLabel("Deck source").innerText()));
 check("Media gives trainers the complete register-import-review-cite sequence", await page.locator(".connection-steps li").count() === 4 && /register.*import.*review.*cite/is.test(await page.locator(".connection-steps").innerText()));
@@ -577,7 +577,7 @@ check("Cloning creates a visibly separate draft", /Adapted Product Management Fu
 check("Cloning into an untouched starter does not show a needless replacement warning", await featurePage.locator(".notice").count() === 1);
 check(
   "A source-rich cloned course starts with compact source summaries",
-  await featurePage.locator("details.source-editor").count() > 1 && await featurePage.locator("details.source-editor[open]").count() === 0 && /lesson sections.*guide entries.*media items/is.test(await featurePage.locator("details.source-editor summary").first().innerText()),
+  await featurePage.locator("details.source-editor").count() > 1 && await featurePage.locator("details.source-editor[open]").count() === 0 && /lesson parts.*guide entries.*media items/is.test(await featurePage.locator("details.source-editor summary").first().innerText()),
 );
 await featurePage.locator("details.source-editor summary").first().click();
 check("A trainer can expand a source summary to edit its full record", await featurePage.getByLabel("Checked").first().isVisible());

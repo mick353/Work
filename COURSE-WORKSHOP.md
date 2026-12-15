@@ -6,18 +6,27 @@ The trainer-facing authoring tool for Product Practice courses.
 - **From a copied repository:** open `Course-Authoring-Studio.html` in a modern browser.
 - **Trainer feedback:** [Give Course Workshop feedback](https://mick353.github.io/Work/trainer-feedback/) — also linked inside the Course Workshop sidebar. Responses are recorded in a separate owner-managed Cloudflare service; the browser does not transfer the current draft or its course content. The [owner review dashboard](https://mick353.github.io/Work/trainer-feedback/review.html) requires a privately held review key documented in the [trainer feedback operations runbook](TRAINER-FEEDBACK-OPERATIONS.md). Confirm workplace approval before colleagues submit information to the external service.
 
-Both are the same self-contained application. No account or application server is required for authoring. Drafts autosave to a Workshop-specific IndexedDB store in that browser, subject to the device’s available space and browser quota, and are not uploaded by the application. Smaller drafts are also mirrored to the current Workshop v2 `localStorage` key as a fallback. Use **Save/share complete draft** to move work to another computer or retain a deliberate checkpoint. The downloaded filename records the course id, content version, draft revision and local save date/time so multiple checkpoints remain distinguishable.
+The online and offline editions use the same authoring application. No account or application server is required for authoring. Drafts autosave to a Workshop-specific IndexedDB store in that browser, subject to the device’s available space and browser quota, and are not uploaded by the application. Smaller drafts are also mirrored to the current Workshop v2 `localStorage` key as a fallback. Use **Save/share draft** to move work to another computer or retain a deliberate checkpoint. The downloaded filename records the course id, content version, draft revision and local save date/time so multiple checkpoints remain distinguishable.
 
 Course Workshop and the learner player share the DEWR-aligned colour and Aptos typography system described in [DEWR-VISUAL-THEME.md](DEWR-VISUAL-THEME.md). Aptos is used when it is installed on the device; Segoe UI and Arial remain offline-safe fallbacks. The visual treatment does not change draft content, release gates or exported-course behaviour.
 
 The online Workshop is public, but it contains no draft or course content from its users. A course becomes public only when its approved output is deliberately added to a public repository or public host.
+
+## Help inside Workshop
+
+Select **Help & guidance** in the draft header (**Help** on a smaller screen). The panel starts with the screen you are using. Expand **Show me an example** for a completed field, or search across all screens and topics. Try *slides*, *checkpoint* or *export*. Close the panel or press Escape to return to your work. The guide is built in and works offline.
+
+- **New to Workshop?** Choose **Explore a worked mini-course** on the first screen. *Hand over an unfinished request* follows one fictional workplace decision from the initial idea to the lesson, questions, practice and review.
+- **Try it safely.** **Preview mini-course** starts a separate learner test. **Download example draft** saves a new editable JSON with no approvals. Neither replaces your open work. Save your own draft before using **Load draft** to edit the example. Adapt the course identity, content and sources before real review.
+- **Stuck?** Open **Why can’t I export?** to see what this draft needs. It links to the first blockers, course status and release checklist. **Review & export** lists the full set. Warnings do not lock an export.
+- **Choosing a tool?** Open **Course tools** in Help to see when each tool is useful and go straight to it. Inside each tool, expand **When to use this tool** for a reminder.
 
 ## Course tools
 
 Use **Course tools** in the draft header. The usual seven screens still work without opening it.
 
 - **My courses** lists saved drafts in this browser. Wait for the saved message before closing the tab. Give a checkpoint a name before a major edit or deck replacement. Up to five automatic copies capture earlier edits and structural changes per draft. Restoring creates a separate draft with a different course identity and no current approvals. To resume the same course use **Open**, not Restore. A downloaded JSON travels with the current draft, not your library or checkpoints.
-- **New from a plan** creates editable headings for short awareness, standard training, practical skills, policy and procedure, or advanced development. Only short awareness changes the minimums: 60 body words, 25 worked-answer words and one applied decision per section. Four knowledge questions and the usual source, reinforcement and approval requirements still apply. Choose this only for a narrow outcome.
+- **New from a plan** creates editable headings for short awareness, standard training, practical skills, policy and procedure, or advanced development. Only short awareness changes the minimums: 60 body words, 25 worked-answer words and one or two applied decisions per section. Four knowledge questions and the usual source, reinforcement and approval requirements still apply. Choose this only for a narrow outcome.
 - **Reuse content** draws from any saved course, checkpoint or draft JSON. Choose a section or a single question for the current bank. New identities keep assessments separate. Section transfers include supporting material and embedded pages, not course-wide activities. Recheck slide numbers, written references and source rights. **Teach → Organise this section** moves or duplicates a section within the current course. Duplicating within a course keeps references to the same slides. Lesson parts and primary questions also have move and duplicate controls.
 - **Compare** displays differences between a saved or uploaded course and the current draft. Positions are compared, so moving a section can show many changes. Nothing is merged.
 - **Review copy** generates a read-only HTML worksheet of the lessons and assessment material. Save a named checkpoint first. The reviewer types comments, downloads a comments JSON and returns it to the author. Open that file under Review copy against the same course content. Retain the file separately. This does not establish identity, review optional resources in full or grant approval.
@@ -31,17 +40,17 @@ Optional [decision simulations](BRANCHING-DECISION-PRACTICE.md) live in **Teach*
 
 ## Trainer workflow
 
-The first page in the Workshop is the trainer instruction page. Before entering detailed content, use its five-part blueprint to agree the audience, final performance, evidence base, learning sequence and assessment approach. The controlled path is:
+The seven screens match the Workshop navigation. Work in any order and return to a screen as needed.
 
-1. **Course setup** — record stable identity, ownership, version, status and governing sources.
-2. **Teach** — write course sections in learner order, with lesson parts, checks, scenarios, an assignment and precise source locators.
-3. **Reinforce** — add a diagnostic, recall cards, glossary terms and observable practice contrasts.
-4. **Apply and reference** — add the worked cases, toolkit, capstone, field guide, source differences and exemplars the course needs.
-5. **Media and source deck** — import a PDF or ordered slide images, assign slides to course sections, and add course-owned section visuals with text alternatives.
-6. **Review** — fix blockers and preview the course. Select a row in the coverage table to open that exact section in Teach.
-7. **Release** — set status to **Available**, enter the actual content review date and release details, then confirm the subject-matter, learning-flow, handling and approval decisions. Choose an output.
+1. **How it works** — open a draft, start blank, use a guided plan or clone an editable copy. Expand the five planning questions if you need help defining the task.
+2. **Course setup** — choose a stable identity, owner and version. Register the sources you will teach from. Keep the status as Draft while writing.
+3. **Teach** — build a course section with sourced lesson parts, questions, scenarios and a worked assignment.
+4. **Reinforce** — add an independent diagnostic, three kinds of review card, a glossary term and a practice contrast for each section.
+5. **Apply & reference** — optionally add worked cases, toolkit, capstone, field guide, source differences or exemplars.
+6. **Media & source deck** — optionally import a PDF or slide images, assign slides and add section visuals. Give images text alternatives. Return to Teach to cite relevant slides.
+7. **Review & export** — fix blockers, test the learner experience and arrange human review. Record genuine approval, set status to Available and complete the release record before exporting a learner course.
 
-**Trying a section early?** In a multi-section draft, choose a finished section in Teach and select **Try this section**. This test leaves out the other sections and course-wide activities. For a full check use **Preview course** in Review & export. It resumes the test within this Workshop session; **Start a fresh test** starts at zero. Neither changes learner progress or publishes anything.
+**Trying a section early?** In a multi-section draft, complete Course setup, Teach and Reinforce for one section, return to that section in Teach and select **Try this section**. This test leaves out the other sections and course-wide activities. For a full check use **Preview course** in Review & export. It resumes the test within this Workshop session; **Start a fresh test** starts at zero. Neither changes learner progress or publishes anything.
 
 Status alone does not release a course. Final outputs unlock only when the course has no blocking content errors, the complete release checklist is recorded and status is **Available**. Preview and editable draft remain separate from release.
 
@@ -59,7 +68,7 @@ An existing browser may still contain a draft saved by an earlier Workshop build
 
 **Confirmations apply to one version.** Editing content, course details, media or release details clears the confirmations. The last set of decisions is retained for reference. An older version 2 file with no matching review fingerprint also needs fresh confirmation; the course remains editable. Reopening an unchanged reviewed file from the current Workshop preserves its checks. The fingerprint detects changes; it does not authenticate the reviewer.
 
-Each authoring step contains a concise **How this step connects** explanation and a compact **Live learner reference**. Course setup reports where every source is currently used; source-rich courses begin with compact expandable source summaries so the register remains scannable. Teach reports the diagnostic, cards, glossary, contrast, cases and media connected to the active course section; Apply and reference explains the learner destination or section/source relationship for every optional content type; Media shows the complete register → import → review → cite sequence. The reference updates from the current draft and leads to the full learner preview when structural checks pass. These are guidance and live summaries, not extra course fields.
+Each editing and review screen contains a concise **How this step connects** explanation and a compact **Live learner reference**. Course setup reports where every source is currently used; source-rich courses begin with compact expandable source summaries so the register remains scannable. Teach reports the diagnostic, cards, glossary, contrast, cases and media connected to the active course section; Apply and reference explains the learner destination or section/source relationship for every optional content type; Media shows the complete register → import → review → cite sequence. The reference updates from the current draft and leads to the full learner preview when structural checks pass. These are guidance and live summaries, not extra course fields.
 
 The persistent draft header updates as the trainer works. A blank course shows **Duration pending** rather than presenting a false estimate; the derived minute estimate appears after lesson explanation content exists. On tablet and phone widths, one step selector replaces the desktop step rail so navigation does not require horizontal scrolling.
 
@@ -85,7 +94,7 @@ The complete editable profile includes:
 - one optional PNG/JPEG/WebP visual per course section, with required alternative text and optional caption/source;
 - asset-capable local autosave, draft backup/restore, live checks and the shared learner preview.
 
-Except for short awareness, the Workshop uses this baseline for new courses: at least 120 body words and a 50-word worked answer per course section, alongside four knowledge questions, two applied scenarios, the three review-card kinds, a glossary entry and a practice contrast. These are stub checks, not a claim that word count proves quality. A reviewed course can set a more demanding, course-specific profile where that is genuinely justified.
+Except for short awareness, the Workshop uses this baseline for new courses: at least 120 body words and a 50-word worked answer per course section, alongside at least four knowledge questions, two applied scenarios, a diagnostic, the three review-card kinds, a glossary entry and a practice contrast. These are stub checks, not a claim that word count proves quality. A reviewed course can set a more demanding, course-specific profile where that is genuinely justified.
 
 Direct PowerPoint parsing is deliberately not built into the browser. Save the deck as PDF, or export its slides as PNG/JPEG/WebP, before import. SVG upload is excluded because the exported package treats media as inert images and does not accept script-capable image content.
 
@@ -102,7 +111,7 @@ The suggested id includes a short unique suffix. Keep it or set a permanent id b
 
 ## Source attribution and deck links
 
-The **Sources for this section** checkbox is meaningful even without a deck: it displays a source attribution chip under the lesson section. The adjacent fields make that attribution precise:
+The **Sources for this lesson part** checkbox is meaningful even without a deck: it displays a source attribution chip under the lesson part. The adjacent fields make that attribution precise:
 
 - **Page, section or locator** records human-readable detail such as `page 7`, `section 3.2` or `slides 12–14`.
 - **Imported slides** are chosen from the deck picker and link that attribution to the real slide records in the course. In the learner player, the source chip becomes a button that opens the cited slide.

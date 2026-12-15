@@ -184,20 +184,20 @@ export function evaluateCourse(source: TrainingPackage): AuthoringIssue[] {
       add({ severity: "error", area: "stages", stageId: stage.id, targetId: `stage-${stage.id}-outcome`, title: `${stageLabel} needs an outcome and core idea`, detail: "State what the learner can do, then the single idea they should retain." });
     }
     if (stage.sections.length < 2) {
-      add({ severity: "error", area: "stages", stageId: stage.id, targetId: `stage-${stage.id}-sections`, title: `${stageLabel} needs at least two lesson sections`, detail: "One section rarely establishes and then applies an idea." });
+      add({ severity: "error", area: "stages", stageId: stage.id, targetId: `stage-${stage.id}-sections`, title: `${stageLabel} needs at least two lesson parts`, detail: "Use one part to introduce the idea and another to show it in use." });
     }
     const bodyWords = stage.sections.reduce((sum, section) => sum + words(section.body), 0);
     if (bodyWords < profile.minimumStageBodyWords) {
-      add({ severity: "error", area: "stages", stageId: stage.id, targetId: `stage-${stage.id}-section-0-body`, title: `${stageLabel} is still a stub`, detail: `${bodyWords} of the minimum ${profile.minimumStageBodyWords} body words are present.` });
+      add({ severity: "error", area: "stages", stageId: stage.id, targetId: `stage-${stage.id}-section-0-body`, title: `${stageLabel} needs more lesson text`, detail: `${bodyWords} of the minimum ${profile.minimumStageBodyWords} body words are present.` });
     }
     stage.sections.forEach((section, index) => {
       if (verifyLinks(section.sourceReferences)) add({ severity: "error", area:"stages", stageId:stage.id, targetId:`stage-${stage.id}-section-${index}-source`, title:stageLabel + ", lesson " + (index + 1) + " needs a citation review", detail:"A cited page was removed or belongs to another source. Check the locator, then select and confirm the right slides." });
       if (badTable(section.table)) add({severity:"error", area:"stages",stageId:stage.id,targetId:`stage-${stage.id}-section-${index}-format`,title:stageLabel + ", lesson " + (index + 1) + " has an incomplete table",detail:"Give every column a heading and every row the same number of cells, or remove the table."});
       if (!section.heading.trim() || !section.body.trim()) {
-        add({ severity: "error", area: "stages", stageId: stage.id, targetId: `stage-${stage.id}-section-${index}-heading`, title: `${stageLabel}, section ${index + 1} is incomplete`, detail: "Every lesson section needs a heading and an explanation." });
+        add({ severity: "error", area: "stages", stageId: stage.id, targetId: `stage-${stage.id}-section-${index}-heading`, title: `${stageLabel}, lesson part ${index + 1} is incomplete`, detail: "Every lesson part needs a heading and an explanation." });
       }
       if (!(section.sourceIds?.length)) {
-        add({ severity: "error", area: "stages", stageId: stage.id, targetId: `stage-${stage.id}-section-${index}-source`, title: `${stageLabel}, section ${index + 1} has no source`, detail: "Select the source that supports the teaching claim." });
+        add({ severity: "error", area: "stages", stageId: stage.id, targetId: `stage-${stage.id}-section-${index}-source`, title: `${stageLabel}, lesson part ${index + 1} has no source`, detail: "Select the source that supports the teaching claim." });
       }
     });
 

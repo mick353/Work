@@ -21,8 +21,8 @@ Run `npm run verify` for the complete current evidence. `npm run qa` is the comb
 | `optionNotes` | 4 entries; the key's is `""` | Per-option feedback on the option the learner chose |
 | Answer position | Permuted per learner | Seeded from question id + per-install salt; asserted statistically across simulated learners |
 | Question ids | Unique across the package | |
-| Diagnostic coverage | Every stage has ≥ 1 item | The diagnostic draws one per stage |
-| Pool separation | Diagnostic ≠ practice ≠ module questions | A good diagnostic score should mean transfer, not recognition |
+| Diagnostic coverage | Every section has ≥ 1 item | The diagnostic draws one per section |
+| Pool separation | Diagnostic items are distinct; mixed practice reuses scored question material | Avoid repeating a diagnostic prompt as a scored item |
 
 **Measure after every batch you write.** The correct answer is the one you thought hardest about, which is why it comes out longest without anyone intending it.
 
@@ -32,10 +32,10 @@ Run `npm run verify` for the complete current evidence. `npm run qa` is the comb
 
 | Property | Rule |
 |---|---|
-| Stage quiz | Fresh sample of 5 from the stage's pool per attempt |
-| Mixed practice | 10 drawn **round-robin across stages** — never a flat shuffle |
+| Section quiz | Up to 5 drawn from the section’s pool per attempt; items can recur |
+| Mixed practice | Up to 10 drawn **round-robin across sections** — never a flat shuffle |
 | Flashcard review | Scheduled by SM-2, not sampled |
-| Mastery | Lesson marked read **and** ≥ 75% on the knowledge check **and** every scenario correct |
+| Mastery | Best knowledge check ≥ 75% **and** every scored scenario correct. Marking the lesson read, assignments, optional simulations and confidence ratings are separate from mastery. |
 | Failed check | Names the sections the missed questions came from |
 | Error-driven recall | A wrong answer brings forward cards covering it — moves the **due date only**, never ease or lapse count |
 
@@ -47,22 +47,22 @@ The current Workshop release gate rejects incomplete courses without requiring e
 
 | Scope | Encoded rule |
 |---|---|
-| **Workshop new-course default** | At least **120 lesson-body words per stage** and **50 words per worked assignment answer**, with at least 2 review criteria |
+| **Workshop new-course default** | At least two sourced lesson parts with **120 lesson-body words in total per section** and **50 words per worked assignment answer**, with at least 2 review criteria |
 | Guided short awareness only | 60 body words, 25 worked-answer words, 4 knowledge questions minimum, 1 or 2 applied scenarios; other baseline checks unchanged |
 | Optional practice | A simulation has two or three opening paths, each with two or three responses, outcomes and a shared debrief. Optional practice and confidence never award mastery. |
-| Workshop new-course default | At least 4 knowledge questions and exactly 2 scenarios per stage |
-| Workshop new-course default | At least 1 diagnostic question per stage |
-| Workshop new-course default | Definition, application and discrimination review cards per stage |
-| Workshop new-course default | At least 1 complete glossary entry and 1 observable practice contrast per stage |
+| Workshop new-course default | At least 4 knowledge questions and exactly 2 scenarios per section |
+| Workshop new-course default | At least 1 diagnostic question per section |
+| Workshop new-course default | Definition, application and discrimination review cards per section |
+| Workshop new-course default | At least 1 complete glossary entry and 1 observable practice contrast per section |
 | Workshop new-course default | Cases, capstone, field guide and exemplars may be omitted; partially authored optional content becomes blocking |
 | **Explicit stronger course profile** | Where a course carries its own `qualityProfile`, its declared thresholds replace the Workshop default for applicable quality checks |
-| **Product Management maintained profile v1** | 9 stages; at least 8,000 teaching words; **300** body words per stage; 4 questions and 2 scenarios per stage; **100-word/4-criterion** worked assignments; 9 substantial worked-reasoning passages; case steps covering all 9 stages |
-| **Closure Reports maintained profile v1** | 12 stages; at least 12,500 teaching words; **300** body words per stage; 4 questions and 2 scenarios per stage; **100-word/3-criterion** worked assignments; 5 substantial worked-reasoning passages; case steps covering at least 8 stages |
+| **Product Management maintained profile v1** | 9 sections; at least 8,000 teaching words; **300** body words per section; 4 questions and 2 scenarios per section; **100-word/4-criterion** worked assignments; 9 substantial worked-reasoning passages; case steps covering all 9 sections |
+| **Closure Reports maintained profile v1** | 12 sections; at least 12,500 teaching words; **300** body words per section; 4 questions and 2 scenarios per section; **100-word/3-criterion** worked assignments; 5 substantial worked-reasoning passages; case steps covering at least 8 sections |
 | Learner behaviour | A capstone response needs 60 words before it counts as completed |
 
 The exact quality-profile definitions live in `src/course-quality-profiles.ts`, and `authoring/quality.ts` reads the effective course profile. `scripts/qa.mjs` fails if a maintained course has no current profile. The higher 300/100 floors apply to the two maintained courses, **not automatically to every new Workshop course**. These floors prevent reviewed depth and applied practice from silently disappearing; they are regression evidence, not proof that one profile suits every future course.
 
-Stage `minutes` are **derived** from word count at 220 wpm plus 1 minute per question and 2 per scenario. Never type them as release evidence.
+Section `minutes` are **derived** from word count at 220 wpm plus 1 minute per question and 2 per scenario. Never type them as release evidence.
 
 ---
 
@@ -77,7 +77,7 @@ The general language rules apply across courses. The approximate positive-opener
 | Development history in learner text | None. No version notes, no "an earlier version", no commentary on colleagues' work |
 | Singular counts | Never followed by a plural noun — "1 day", not "1 days" |
 | Completion record | States it is self-recorded, not a credential. A check fails if the wording drifts |
-| Course name, stage count, publisher, tagline | Never hardcoded in a view — always from the manifest |
+| Course name, section count, publisher, tagline | Never hardcoded in a view — always from the manifest |
 | Credit | The source author is credited for the source. Package authorship is carried by the wording "built from", not a second name |
 
 Contrastive definition — "an ownership model, not merely software" — states the positive first and is good teaching. The rule is not a ban on the word "not".
@@ -103,12 +103,12 @@ Contrastive definition — "an ownership model, not merely software" — states 
 
 | Rule | Bound |
 |---|---|
-| Coverage | Every maintained stage renders a meaningful course illustration or an explicitly accepted course-neutral fallback; curated mappings use `<packageId>:<stageId>` |
+| Coverage | Every maintained section renders a meaningful course illustration or an explicitly accepted course-neutral fallback; curated mappings use `<packageId>:<stageId>` |
 | Label collision | None — no text overlaps other text |
 | Frame spill | None — no text outside the SVG box |
 | Leading between stacked labels | **≥ 4 user units** |
 | Minimum label size | 12px |
-| Colour | All from `var(--stage)`, so the diagram recolours per stage |
+| Colour | All from `var(--stage)`, so the diagram recolours per section |
 | Gradient and filter ids | Namespaced per instance — duplicate SVG ids cross-wire fills between diagrams |
 
 SVG text does not wrap or reflow. Position labels in **fixed columns**. A label positioned from a variable — a bar width, an end anchor — collides the moment the string grows.
@@ -122,7 +122,7 @@ The product design target is **WCAG 2.2 Level AA**. Automated tooling is one par
 | Check | Requirement |
 |---|---|
 | Automated accessibility scan | Zero serious or critical axe violations from the supported rules tagged WCAG 2.0/2.1 A/AA, across the views, themes and brand modes exercised by the suite |
-| Text contrast | 4.5:1 normal, 3:1 large — checked on **every stage page**, both themes and every supported brand mode |
+| Text contrast | 4.5:1 normal, 3:1 large — checked on **every section page**, both themes and every supported brand mode |
 | Target size | Project rule: every measured button and link is at least 24 × 24 CSS pixels. This is deliberately stricter than [WCAG 2.2 SC 2.5.8](https://www.w3.org/WAI/WCAG22/Understanding/target-size-minimum.html), which also permits spacing and four other exceptions |
 | Keyboard | Closed mobile drawer is `inert`; opening moves focus in; Escape closes and returns focus |
 | Reduced motion | Project usability rule: every animation off under `prefers-reduced-motion`, including JavaScript `scrollIntoView` |
@@ -143,7 +143,8 @@ The automated scan and the project-specific checks are regression gates, not a c
 | `exports/<course-id>/<course-id>.html` | Contains exactly one course; its slides are inlined; no library/switcher chrome |
 | `exports/<course-id>/site/` | Contains exactly one course and only that course's public asset folder |
 | `exports/<course-id>/releases/<version>/` | Exact standalone/site copies plus a SHA-256 release manifest |
-| `Course-Authoring-Studio.html` | Self-contained; no network request while authoring; byte-identical to `docs/course-workshop/index.html` |
+| `Course-Authoring-Studio.html` | Self-contained; no network request needed while authoring. The hosted build uses the same application plus its manifest and device icons. |
+| Workshop help | Search, contextual examples, release guidance and the worked mini-course work offline. The example opens as a separate test or a new draft without approvals; neither action replaces the current draft. |
 | Workshop course output | Exactly one course; advanced content and embedded media preserved; no authoring or package-switcher chrome |
 | Workshop media | PNG/JPEG/WebP only; declared type and binary signature must match; 50 MB per selected source, 150 PDF pages, 1,600 px maximum edge, 80 MB embedded-data ceiling, alternative text required |
 | Workshop source URL | Credential-free HTTPS direct to substantive public content; database/index records such as PubMed and blog-only commentary are blocked; a human still checks authority, claim support, currency, jurisdiction and teaching value |

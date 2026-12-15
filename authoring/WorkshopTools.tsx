@@ -7,7 +7,8 @@ import {copyQuestion, guidedCourse, plans, reuse} from "./reuse";
 import {calendarDate} from "./integrity";
 import {Coach, Compare, ReviewCopy, Facilitator} from "./review-tools";
 
-const tabs=["My courses","New from a plan","Reuse content","Compare","Review copy","Teaching checks","Device preview","Facilitate"] as const;
+import {toolHelp} from "./help-content";
+const tabs=toolHelp.map(([name])=>name);
 type Props={
   draft:LoadedDraft; active:Module; expected:string; canWrite:boolean; ready:boolean;
   start:number; onClose:()=>void; onOpen:(d:LoadedDraft)=>Promise<void>;
@@ -83,6 +84,7 @@ export function WorkshopTools({draft,active,expected,canWrite,ready,start,onClos
     <fieldset disabled={busy}>
       <div className="wt-nav">{tabs.map((t,i)=><button key={t} type="button" aria-pressed={tab===i} onClick={()=>change(i)}>{t}</button>)}</div>
       <h3>{tabs[tab]}</h3>
+      <details key={tab} className="wt-hint"><summary>When to use this tool</summary><p>{toolHelp[tab][1]}</p></details>
       {error&&<p role="alert">{error}</p>}{message&&<p role="status">{message}</p>}
       {!canWrite && (tab===0 || tab===1) && <p role="status">Wait for autosave before switching. If paused, download your draft and resolve the save warning first.</p>}
       {tab===0&&<>

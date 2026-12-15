@@ -91,6 +91,8 @@ The service worker's cache name is stamped with a hash of the built HTML (`__BUI
 
 ### Course Workshop build
 
+The trainer-only guide lives in `authoring/Help.tsx`. It uses `help-content.ts` for instructions, examples and tool descriptions and reads the editor’s existing issue list, status and missing release requirements. No independent release rules, help service or trainer analytics are needed. The fictional example in `worked-example.ts` uses the Short awareness plan, a fresh draft identity, blank checks and the same player and JSON export as trainer work. It is not a catalogue entry or an approved course.
+
 `scripts/build-authoring.mjs` creates `Course-Authoring-Studio.html` as a separate standalone browser application and writes its hosted counterpart with app icons and manifest links to `docs/course-workshop/index.html`. During the build it bundles the existing player against a JSON package supplied at runtime, embeds that inert player template, embeds the PDF.js worker, and serialises every maintained catalogue course as an editable template. Curated slide files are converted to embedded course assets in that template so a clone never depends on repository-relative media. **Export training HTML** inserts one validated package into the player template in the browser.
 
 Because every template is embedded, the build enforces a 12 MB self-contained Workshop budget. Exceeding it is a release-blocking architecture decision, not a number to raise automatically.
@@ -105,7 +107,7 @@ The package-scoped journal stores notes, bookmarks, highlights, the current read
 
 Workshop previews use a separate test storage prefix. Section previews include the selected section, its supporting exercises and referenced material, not unrelated unfinished sections or course-wide activities. Released courses continue to use their existing package progress keys.
 
-Trainer media is course data, not an executable upload. The package contract admits PNG/JPEG/WebP data URLs with a bounded total size, required alternative text and optional source ownership. PDF import renders pages into those inert image assets and extracts searchable text; SVG and arbitrary file types are rejected. `Module.visualAssetId`, `Slide.assetId` and source references connect the data to the existing stage, deck and citation views. Imported JSON is checked both for the declared data-URL prefix and matching PNG/JPEG/WebP binary signature. Source links are restricted to credential-free HTTPS.
+Trainer media is course data, not an executable upload. The package contract admits PNG/JPEG/WebP data URLs with a bounded total size, required alternative text and optional source ownership. PDF import renders pages into those inert image assets and extracts searchable text; SVG and arbitrary file types are rejected. `Module.visualAssetId`, `Slide.assetId` and source references connect the data to the existing section, deck and citation views. Imported JSON is checked both for the declared data-URL prefix and matching PNG/JPEG/WebP binary signature. Source links are restricted to credential-free HTTPS.
 
 The repository ZIP is an output boundary, not a repository mutation. It carries canonical package data, the target course folder, an isolated hosted page, encoded-check results and the declared human release record. That record identifies reviewer/approver roles and scope and carries the SHA-256 digest of the exact canonical JSON; a matching versioned copy travels in the course folder. `scripts/install-course-package.mjs` independently recomputes the digest and checks, then supports two explicit mutations: `--install` adds the course folder/assets plus one catalogue entry; `--host` adds only `public/training/<course-id>/`. Both refuse overwrites and never commit or push. The custodian's review of the underlying authority and resulting Git diff remains load-bearing.
 
@@ -118,11 +120,11 @@ The repository ZIP is an output boundary, not a repository mutation. It carries 
 | Seeded option shuffling | `lib.ts` | Mulberry32 seeded from question id + per-install salt. Stable per person, different between people. |
 | Spaced repetition | `lib.ts` | SM-2. Ease, interval, lapses, due date. |
 | Error-driven recall | `recall.ts` | A wrong answer brings forward cards covering it. Moves the **due date only** — never ease or lapse count, because rating a card the learner has not seen would corrupt it. |
-| Mastery rules | `state.ts` | ≥75% on the knowledge check + both decision scenarios correct. The reading/reflection tick is a separate learner study record. |
-| Question pools | `content.ts` | `quizPoolFor()` merges a stage's own items with package supplements. Diagnostic and mixed-practice pools are kept separate so a diagnostic score means transfer, not recognition. |
+| Mastery rules | `state.ts` | ≥75% on the knowledge check + every scored scenario correct. The reading/reflection tick is a separate learner study record. |
+| Question pools | `content.ts` | `quizPoolFor()` merges a section's own items with package supplements. Mixed practice reuses section questions, scenarios and supplements. Diagnostic items are authored separately. |
 | Reading time | derived | Word count plus an allowance per question. Never typed by hand. |
 
-**Question selection is dynamic.** A stage quiz draws a fresh five from its pool per attempt; mixed practice draws ten from the whole bank; the diagnostic takes one question per stage at random, so it always covers the full curriculum but never with the same set. Flashcards are the deliberate exception — scheduled, not sampled.
+**Question selection is dynamic.** A quiz draws up to five questions from its section pool. Mixed practice draws up to ten across sections. The diagnostic selects one per section. Items can repeat, particularly in small pools. Flashcards use a review schedule.
 
 ---
 
@@ -132,29 +134,29 @@ Behaviours that produce no error and no visible symptom until someone reports on
 
 **`grid-template-columns: 1fr` means `minmax(auto, 1fr)`, and `auto` will not shrink below its content.** Any track that might hold a `<pre>`, a table or a long token needs `minmax(0, 1fr)`.
 
-**`--stage-N` and `--accent-N` are not interchangeable.** `--stage-N` is a bright fill colour. `--accent-N` aliases `--stage-N-ink`, a darker variant, used for **text**. Brightening the fill without preserving the split fails contrast across every stage at once.
+**`--stage-N` and `--accent-N` are not interchangeable.** `--stage-N` is a bright fill colour. `--accent-N` aliases `--stage-N-ink`, a darker variant, used for **text**. Brightening the fill without preserving the split fails contrast across every section at once.
 
-**Colour and background travel together.** A rule that restyles a background without setting `color` leaves whatever the previous rule set. Because stage hue is bound per stage via `[data-stage]`, the result can be legible on one stage and invisible on another, so contrast is checked on every stage page in both themes rather than on a sample.
+**Colour and background travel together.** A rule that restyles a background without setting `color` leaves whatever the previous rule set. Because section hue is bound per section via `[data-stage]`, the result can be legible on one section and invisible on another, so contrast is checked on every section page in both themes rather than on a sample.
 
-**Anything keyed by stage id renders nothing on a miss, and reports nothing.** Flashcards, glossary terms, contrasts and questions resolve within their package. Illustrations use `<packageId>:<moduleId>` so two courses may reuse an ordinary stage id without colliding. A stage absent from any required mapping shows an empty section.
+**Keep section IDs stable.** Questions, cards, cases and media reference them within a course. Some broken references are rejected; a valid but incorrect ID can still put content in the wrong place. Curated illustrations use `<packageId>:<moduleId>` to keep courses separate.
 
 **Optional manifest and content fields need handling at every render site.** `sourceAuthor`, `exemplars` and `slides` are each absent from one package. A missing optional field must produce no output rather than a label with nothing after it.
 
-**`sourceAuthor` names whoever wrote the source artefact, and nothing else.** The stages, questions, cards, cases and capstone are separate work. A single `author` field, or a byline under the title, attributes all of it to the source author. There is deliberately no field naming the package author: the separation is carried by the wording "built from".
+**`sourceAuthor` names whoever wrote the source artefact, and nothing else.** The sections, questions, cards, cases and capstone are separate work. A single `author` field, or a byline under the title, attributes all of it to the source author. There is deliberately no field naming the package author: the separation is carried by the wording "built from".
 
 **The package author is unnamed by design.** A check reads the built artefact and fails if a personal name appears as a package credit.
 
 **`opacity` composites an element *and* its background toward the page.** A disabled button at `opacity: 0.45` computed to 1.04:1 in dark mode. Use real colour tokens for disabled states.
 
-**Never hardcode a course's name, stage count, publisher or tagline in a view.** Nineteen views once carried the first package's name as literal text, so switching packages changed the sidebar and the content while the page still said the wrong title. Anything phrased as a fact about the course comes from the manifest.
+**Never hardcode a course's name, section count, publisher or tagline in a view.** Nineteen views once carried the first package's name as literal text, so switching packages changed the sidebar and the content while the page still said the wrong title. Anything phrased as a fact about the course comes from the manifest.
 
 ---
 
 ## 6. Verification
 
-`scripts/qa.mjs` runs the comprehensive suite against the real combined artefact in Chromium, writing the exact result to `qa-report.json`. `scripts/qa-exports.mjs` builds every course separately and checks content/asset isolation, single-course routes and chrome, browser/runtime errors, accessibility and capstone filenames/content. `scripts/qa-authoring.mjs` verifies Course Workshop, its release gate, safe ZIP layouts and generated learner course. `scripts/qa-release.mjs` exercises package inspection, catalogue installation, individual hosting, overwrite/tamper refusal and route-specific offline document caching. Playwright and its browser resolve from `node_modules`, so there are no absolute paths.
+`scripts/qa.mjs` runs the comprehensive suite against the real combined artefact in Chromium, writing the exact result to `qa-report.json`. `scripts/qa-exports.mjs` builds every course separately and checks content/asset isolation, single-course routes and chrome, browser/runtime errors, accessibility and capstone filenames/content. `scripts/qa-authoring.mjs` verifies Course Workshop, its release gate, safe ZIP layouts and generated learner course. `scripts/qa-help.mjs` tests offline guidance, focus, responsive layout, draft-specific blockers and the mini-course round trip. `scripts/qa-advanced.mjs` tests authoring tools and personalised learner practice. `scripts/qa-release.mjs` exercises package inspection, catalogue installation, individual hosting, overwrite/tamper refusal and route-specific offline document caching. Playwright and its browser resolve from `node_modules`, so there are no absolute paths.
 
-Coverage includes question-bank integrity and item-writing statistics, explicit versioned depth profiles for every maintained course, scoring arithmetic, mastery gating, backup and curriculum-version choices, package switching *through the button*, contrast across all stage-page/theme combinations, axe-core rules tagged to WCAG 2.0/2.1 A/AA with serious and critical impacts, line measure and horizontal overflow at exercised widths, the project's 24 px target-size rule, keyboard and focus, reduced motion, and console hygiene. Some end-to-end journeys intentionally exercise one representative package and are named accordingly. The individual-export suite loops over every package but does not repeat the whole browser suite. This is regression evidence rather than complete course validation or accessibility certification.
+Coverage includes question-bank integrity and item-writing statistics, explicit versioned depth profiles for every maintained course, scoring arithmetic, mastery gating, backup and curriculum-version choices, package switching *through the button*, contrast across all section-page/theme combinations, axe-core rules tagged to WCAG 2.0/2.1 A/AA with serious and critical impacts, line measure and horizontal overflow at exercised widths, the project's 24 px target-size rule, keyboard and focus, reduced motion, and console hygiene. Some end-to-end journeys intentionally exercise one representative package and are named accordingly. The individual-export suite loops over every package but does not repeat the whole browser suite. This is regression evidence rather than complete course validation or accessibility certification.
 
 Two rules govern additions to it:
 
@@ -175,13 +177,13 @@ Why the learning design is shaped the way it is. Read before changing any of it.
 
 **Every optional section can be absent.** Closure Reports has no source deck; Product Management Fundamentals has no worked example document. Each optional section carries an empty state naming what is missing and confirming the rest still works, and navigation hides destinations a package does not fill. Code must not index `[0]` on a content array a smaller package leaves empty.
 
-**Question sets are drawn, not fixed.** A stage quiz takes a fresh five from that stage's pool each attempt, so retaking it is a new test rather than a memory check of the same items. Mixed practice draws ten from the whole bank. The diagnostic takes one question per stage at random — always covering the full curriculum, never the same set twice. Flashcards are the deliberate exception: they are scheduled by an SM-2 spaced-repetition algorithm, so a card returns when it is due rather than at random.
+**Sampling follows the task.** A knowledge check tests one section, mixed practice asks learners to recognise which idea applies across sections, and the diagnostic covers the whole course. Resampling does not guarantee new items.
 
-**Answer options are shuffled per learner, and equal in length.** The permutation is seeded from the question id plus a per-install salt: stable for one person across reloads, different between people. Length matters as much as position — a key that is reliably the longest option makes "click the longest answer" a winning strategy regardless of shuffling. The suite fails the build if that strategy scores above 40%.
+**Answer options are shuffled per learner, and should be comparable in length.** The permutation is seeded from the question id plus a per-install salt: stable for one person across reloads, different between people. Length matters as much as position — a key that is reliably the longest option makes "click the longest answer" a winning strategy regardless of shuffling. The suite fails the build if that strategy scores above 40%.
 
 **Body copy is set to a measure, not to the container.** A `ch`-based measure applies to running text only — tables and artefacts deliberately break out, because a table is scanned rather than read. The QA suite fails the build if any view drifts outside 45–80 characters.
 
-**Stage length is computed, never typed.** `stageMinutes()` derives it from word count plus an allowance per question, so the figure moves when the content does. Hand-typed values drift from the content and cannot be trusted once a stage is edited.
+**Section length is computed, never typed.** `stageMinutes()` derives it from word count plus an allowance per question, so the figure moves when the content does. Hand-typed values drift from the content and cannot be trusted once a section is edited.
 
 **Encounter comes before retrieval.** A fresh flashcard enters the learner's available pool only after its lesson has been marked read. An already scheduled card remains available. Merely opening the site records neither a study day nor course progress; study days are recorded by meaningful learning actions.
 

@@ -43,29 +43,31 @@ Ask the course owner to identify the local artefact and how it is used, then ver
 
 ## Phase 1 — Structure
 
-Decide the stages. The structure follows the artefact and the process around it, not a taxonomy you find elegant.
+A **course section** is a `Module`. Its **lesson parts** are `Module.sections`. Older identifiers such as `stageId` still refer to the course section. Keep them stable.
 
-1. Map every section of the governing artefact to a stage. A stage may cover several sections; no section may be unowned.
-2. Add stages for the process around the artefact where one exists — who approves it, where it goes, what must be true before it is produced.
-3. Name each stage for the capability it builds, not the jargon it contains. A heading must be meaningful to someone who has never heard the term it would otherwise use.
-4. Assign each stage a **stable id**. Ids are permanent: questions, flashcards, glossary terms, contrasts and illustrations are all keyed to them.
-5. Order the stages in a `*_ORDER` array. `number` is derived from position — never hand-maintained.
+Decide the sections. The structure follows the artefact and the process around it, not a taxonomy you find elegant.
 
-**Produce:** an id-to-title map, and a table mapping every artefact section to the stage that owns it.
+1. Map each part of the source document to a course section. A section may cover several source passages; leave no required passage unassigned.
+2. Add sections for the process around the artefact where one exists — who approves it, where it goes, what must be true before it is produced.
+3. Name each section for the capability it builds, not the jargon it contains. A heading must be meaningful to someone who has never heard the term it would otherwise use.
+4. Assign each section a **stable id**. Ids are permanent: questions, flashcards, glossary terms, contrasts and illustrations are all keyed to them.
+5. Order the sections in a `*_ORDER` array. `number` is derived from position — never hand-maintained.
 
-**Gate:** every section of the governing artefact has exactly one primary owning stage. A supporting concept may recur for deliberate retrieval, application or integration, but the recurrence is labelled and does not introduce a competing definition or unexplained duplication.
+**Produce:** an id-to-title map, and a table mapping each part of the artefact to its owning course section.
+
+**Gate:** every part of the governing artefact has exactly one primary owning course section. A supporting concept may recur for deliberate retrieval, application or integration, but the recurrence is labelled and does not introduce a competing definition or unexplained duplication.
 
 ---
 
 ## Phase 2 — Teaching content
 
-For each stage, author the `Module`:
+For each section, author the `Module`:
 
 | Field | What it is |
 |---|---|
 | `id`, `number`, `title`, `subtitle` | Identity. `number` derived from the order array. |
 | `outcome` | The capability the learner gains, stated as something they can do. |
-| `coreIdea` | The one idea the stage exists to install, in two or three sentences. |
+| `coreIdea` | The one idea the section exists to install, in two or three sentences. |
 | `sections[]` | `heading`, `body`, optional `bullets`, `table`, `example`, `sourceIds`. |
 | `questions[]` | See Phase 3. |
 | `scenarios[]` | See Phase 3. |
@@ -77,13 +79,13 @@ Rules that apply to every section — thresholds in [STANDARDS.md](STANDARDS.md)
 
 - Lead with what the practice achieves; use failure as contrast. Roughly 90% of section openers state the positive first.
 - Every load-bearing claim carries `sourceIds`.
-- Expose applied reasoning rather than stating conclusions alone: show the decision, the tempting weak move, why it fails and the better move. A separately named substantial `Worked reasoning:` passage in every stage is currently a Product Management course regression, not a universal package requirement.
+- Expose applied reasoning rather than stating conclusions alone: show the decision, the tempting weak move, why it fails and the better move. A separately named substantial `Worked reasoning:` passage in every section is currently a Product Management course regression, not a universal package requirement.
 - No development history, no version notes, no commentary on colleagues' work. Rationale for design decisions belongs in code comments.
 - Use the governing artefact's own vocabulary. Where the course introduces its own term, it goes in the glossary.
 
-**Produce:** every stage's `Module`.
+**Produce:** every section's `Module`.
 
-**Gate:** `npm run typecheck` passes. Every course section has an outcome, a core idea, and enough teaching detail to clear the selected profile's lightweight stub check (120 body words for a new Workshop course).
+**Gate:** `npm run typecheck` passes. Every course section has an outcome, a core idea, and enough teaching detail to clear the selected profile's lightweight stub check (standard Workshop: at least 120 lesson-body words and 50 worked-answer words per section; Short awareness: 60 and 25). Both require at least two sourced lesson parts, four knowledge questions and two assignment criteria. Standard sections have two scored scenarios; Short awareness allows one or two.
 
 ---
 
@@ -93,11 +95,11 @@ Five assessment collections, each with a different job. Keep them separate.
 
 | Pool | Purpose | Drawn how |
 |---|---|---|
-| `module.questions` | Knowledge check at the end of a stage | Fresh sample per attempt from the stage's pool |
+| `module.questions` | Knowledge check at the end of a section | Up to five items from the section pool per attempt |
 | `module.scenarios` | Applied decision, with context | All shown |
-| `supplementaryQuestions` | Extends a stage's quiz pool | Merged into `quizPoolFor(moduleId)` |
-| `diagnosticQuestions` | Recommends a starting stage | One per stage, at random |
-| `practiceQuestions` | Mixed practice | Round-robin across stages |
+| `supplementaryQuestions` | Extends a section's quiz pool | Merged into `quizPoolFor(moduleId)` |
+| `diagnosticQuestions` | Recommends a starting section | One per section, at random |
+| `practiceQuestions` | Mixed practice | Round-robin across sections |
 
 Item-writing rules. The player/Workshop enforce the structural rules; maintained-course suites also measure batch-level patterns. Do not assume one passing item proves the quality of the whole bank:
 
@@ -106,12 +108,12 @@ Item-writing rules. The player/Workshop enforce the structural rules; maintained
 3. **The correct answer must not be systematically identifiable by length.** Measure the batch rather than rejecting an otherwise sound item merely because its key happens to be longest.
 4. Keep options approximately equal in length and measure the mean key/distractor ratio across the bank. The Workshop warns about a conspicuous individual key; the deeper maintained-course suite measures the batch.
 5. Distractors must be plausible and wrong for a stateable reason.
-6. Every stage needs at least one diagnostic question. The diagnostic draws one per stage; a stage absent from the pool is silently excluded from the recommendation.
+6. Every section needs at least one diagnostic question. Workshop blocks a missing diagnostic. The learner diagnostic draws one item per section.
 7. Ids unique across the whole package.
 
-**Produce:** all four pools.
+**Produce:** author the section questions, scenarios, supplementary bank and independent diagnostics. Derive mixed practice with `buildPracticeQuestions()`; do not maintain another copy by hand.
 
-**Gate:** run the item-quality measurement. Correct-answer-longest under the threshold, mean length ratio under the threshold, every stage represented in the diagnostic pool.
+**Gate:** run the item-quality measurement. Correct-answer-longest under the threshold, mean length ratio under the threshold, every section represented in the diagnostic pool.
 
 ---
 
@@ -121,9 +123,9 @@ These arrays do not share one keying or coverage rule. Where an entry carries `m
 
 | Array | Shape | Coverage rule |
 |---|---|---|
-| `flashcards` | `id`, `moduleId`, `kind` (definition / application / discrimination), `front`, `back` | Workshop profile: all 3 kinds per stage; a maintained course may declare a higher retrieval-card profile |
-| `glossary` | `term`, `definition`, `origin`, optional `moduleId` | Every term the course uses that its learner may not know; any supplied stage id must resolve |
-| `contrasts` | `moduleId`, `good`, `usual`, `tell` | Current full-package profile: 1+ per stage |
+| `flashcards` | `id`, `moduleId`, `kind` (definition / application / discrimination), `front`, `back` | Workshop profile: all 3 kinds per section; a maintained course may declare a higher retrieval-card profile |
+| `glossary` | `term`, `definition`, `origin`, optional `moduleId` | Every term the course uses that its learner may not know; any supplied section id must resolve |
+| `contrasts` | `moduleId`, `good`, `usual`, `tell` | Current full-package profile: 1+ per section |
 | `fieldGuide` | `id`, `title`, `summary`, `sourceIds`, `items[{term, detail}]` | Package-level lookup material; all source ids resolve |
 | `toolkitTemplates` | `id`, `title`, `prompt`, `example`, `note` | Package-level; one per artefact the learner must produce |
 | `sources` | `id`, `title`, `publisher`, `url?`, `note`, `checked` | Package-level; governing documents first and comparators labelled |
@@ -139,7 +141,7 @@ The source check must cover four separate questions: does the page open without 
 
 **Produce:** all seven arrays required by `PackageContent`. Use `[]` where an optional section genuinely does not apply; do not manufacture filler merely to make an array non-empty.
 
-**Gate:** every required stage-level array meets its declared coverage rule; no `moduleId` refers to a stage that does not exist; every `sourceId` resolves; every empty package-level array is intentional and its view/navigation behaviour has been checked.
+**Gate:** every required section-level array meets its declared coverage rule; no `moduleId` refers to a section that does not exist; every `sourceId` resolves; every empty package-level array is intentional and its view/navigation behaviour has been checked.
 
 ---
 
@@ -154,9 +156,9 @@ The source check must cover four separate questions: does the page open without 
 
 Each case step names the decision on the table **before** saying what the team did. A case where everything went well teaches nothing; at least one case carries `outcome: "corrected"`.
 
-**Produce:** enough cases to exercise the consequential decisions and a capstone that walks the learner through producing the real artefact. Maintain a stage-coverage map so any uncovered stage is deliberate rather than accidental.
+**Produce:** enough cases to exercise the consequential decisions and a capstone that walks the learner through producing the real artefact. Maintain a section-coverage map so any uncovered section is deliberate rather than accidental.
 
-**Gate:** every case and capstone element included is complete and stage links resolve. Apply the course's declared coverage profile: Product Management currently requires four cases covering every stage; the shared Workshop profile allows optional cases and blocks partially authored ones.
+**Gate:** every case and capstone element included is complete and section links resolve. Apply the course's declared coverage profile: Product Management currently requires four cases covering every section; the shared Workshop profile allows optional cases and blocks partially authored ones.
 
 ---
 
@@ -182,18 +184,18 @@ Each case step names the decision on the table **before** saying what the team d
 2. Add `index.ts`, assemble a complete `TrainingPackage`, and export it as both a named and default export.
 3. Add the manifest: `schemaVersion`, semantic `version`, stable `id`, `title`, `subtitle`, `publisher`, `sourceAuthor?`, `source`, `reviewed`, `status`, `summary`, `arc`.
 4. Register that entry module once in `src/package-catalog.ts`.
-5. For a curated repository course, add a meaningful illustration for every stage in `illustrations.tsx` and register it under `<package-id>:<stage-id>`. Workshop-authored courses may use an embedded stage image or the deliberate course-neutral fallback.
-6. Derive `minutes` for every stage via `withDerivedMinutes()`.
+5. For a curated repository course, add a meaningful illustration for every section in `illustrations.tsx` and register it under `<package-id>:<stage-id>`. Workshop-authored courses may use an embedded section image or the deliberate course-neutral fallback.
+6. Derive `minutes` for every section via `withDerivedMinutes()`.
 7. Put binary assets under `public/courses/<course-id>/`; never add them to another course's folder.
 
 Illustration rules:
 
-- All colour from `var(--stage)` so the diagram recolours per stage.
+- All colour from `var(--stage)` so the diagram recolours per section.
 - Namespace every gradient and filter id per instance.
 - Text is fixed in user units and does not reflow. Position labels in **fixed columns**, never from a variable such as a bar width or an end anchor, or they collide when the string grows.
 - Minimum 4 user units of leading between stacked labels.
 
-**Gate:** the package satisfies `package-validation.ts`, appears in the combined library, switches by clicking, exports alone without another course's content/assets, and every stage renders a diagram.
+**Gate:** the package satisfies `package-validation.ts`, appears in the combined library, switches by clicking, exports alone without another course's content/assets, and every section renders a diagram.
 
 ---
 
@@ -208,17 +210,17 @@ npm run verify
 Then, by hand:
 
 0. **Read the course as a course**, start to finish, in order. Nothing below and no check in the suite substitutes for this, and two classes of fault are only visible from it:
-   - **A stage that defines its terms after using them.** Sections are ordered by the author's sense of importance rather than the reader's need. If a stage's core idea rests on a distinction, the section drawing that distinction comes first.
-   - **A title or subtitle that no longer describes its stage.** These go stale whenever content moves between stages, and they are the first thing a learner reads.
+   - **A section that defines its terms after using them.** Sections are ordered by the author's sense of importance rather than the reader's need. If a section's core idea rests on a distinction, the section drawing that distinction comes first.
+   - **A title or subtitle that no longer describes its section.** These go stale whenever content moves between sections, and they are the first thing a learner reads.
 
-   Also read for a subject claimed by two stages. Two stages teaching the approvals block, or ownership, or evidence, is a contradiction a learner finds and an author does not.
+   Also read for a subject claimed by two sections. Two sections teaching the approvals block, or ownership, or evidence, is a contradiction a learner finds and an author does not.
 
 1. **Walk every view in the new package.** Not the default one. Anything keyed by id fails silently, and the default package will not show you.
 2. **Switch packages by clicking the button**, both directions. Seeding `localStorage` proves the content layer resolved and nothing else.
-3. **Complete a course section end to end**: read, fail the knowledge check deliberately, confirm it names what to reread, retry and pass, answer a scenario wrongly and retry, write the assignment, reveal the model answer, confirm the section is demonstrated only after the knowledge check and both scenarios are complete. The reading/reflection tick remains a personal study record, not a hidden release gate.
+3. **Complete a course section end to end**: read, fail the knowledge check deliberately, confirm it names what to reread, retry and pass, answer a scenario wrongly and retry, write the assignment, reveal the model answer, confirm the section is demonstrated only after a best knowledge check of at least 75% and a correct response to every scored scenario. The reading/reflection tick remains a personal study record, not a hidden release gate.
 4. **Check the reporting agrees** with what you actually answered.
 5. **Print the guide and the completion record** and read them. Measuring the PDF is not reading it.
-6. `scripts/walkthrough.mjs <packageId>` automates 3 and 4 across every stage.
+6. `scripts/walkthrough.mjs <packageId>` automates 3 and 4 across every section.
 
 **Gate:** the full suite green, the new or changed course's declared profile exercised, and every item above done by hand at least once. A green catalogue total is not a substitute for confirming that course-specific checks actually ran against the changed package.
 
@@ -264,20 +266,20 @@ git push
 
 The dangerous operations, in order of risk.
 
-### Changing what a stage teaches
+### Changing what a section teaches
 
-Realign the stage, then check everything keyed to it still fits: its questions, its flashcards, its glossary terms, its contrasts, its case study steps, its illustration, and any cross-reference in another stage.
+Realign the section, then check everything keyed to it still fits: its questions, its flashcards, its glossary terms, its contrasts, its case study steps, its illustration, and any cross-reference in another section.
 
-### Retiring or merging a stage
+### Retiring or merging a section
 
-Never delete a stage definition on its own. Roughly 50 items may be keyed to its id.
+Never delete a section definition on its own. Roughly 50 items may be keyed to its id.
 
-1. Decide which stage absorbs it.
-2. Move the sections worth keeping into the absorbing stage.
+1. Decide which section absorbs it.
+2. Move the lesson parts worth keeping into the receiving section.
 3. **Remap `moduleId`** on every question, scenario, flashcard, glossary term, contrast and case step from the retired id to the absorbing one.
 4. Remove the id from the order array.
-5. Delete the stage definition.
-6. Confirm no orphaned `moduleId` remains, and no stage is left with a gap in any reference array.
+5. Delete the section definition.
+6. Confirm no orphaned `moduleId` remains, and no section is left with a gap in any reference array.
 
 Reversing steps 3 and 5 orphans the content silently.
 
@@ -286,8 +288,8 @@ Reversing steps 3 and 5 orphans the content silently.
 When the department reissues a template, or you discover the course was built on the wrong document:
 
 1. Re-run Phase 0 against the new artefact.
-2. Map old stages to new sections. Expect gaps in both directions.
-3. Audit **every** piece of content for the old frame — not just the stages. Toolkit prompts, field guide entries, flashcards and question rationales all embed assumptions about structure.
+2. Map existing course sections to the revised source material. Expect gaps in both directions.
+3. Audit **every** piece of content for the old frame — not just the sections. Toolkit prompts, field guide entries, flashcards and question rationales all embed assumptions about structure.
 4. Search the built artefact for the old vocabulary. Anything that survives is a contradiction a learner will hit.
 5. Rebuild the worked document to the new form.
 6. Record what the course adds beyond the new artefact in `divergences`.
@@ -308,7 +310,7 @@ pip install python-pptx pillow
 python3 scripts/import-slides.py <course-id> path/to/deck.pptx
 ```
 
-The script reads the stage-to-slide mapping from `src/courses/<course-id>/course.ts`, writes `slides.ts` beside it, and writes images to `public/courses/<course-id>/slides/`. Every slide the course cites must exist, and the stage ranges must cover the deck with no overlap.
+The script reads the section-to-slide mapping from `src/courses/<course-id>/course.ts`, writes `slides.ts` beside it, and writes images to `public/courses/<course-id>/slides/`. Every slide the course cites must exist, and the section ranges must cover the deck with no overlap.
 
 A citation the learner cannot follow is an assertion. Either the source travels with the package or the citation goes.
 
@@ -316,19 +318,19 @@ A citation the learner cannot follow is an assertion. Either the source travels 
 
 ## What fails silently
 
-Committed to memory or checked deliberately — nothing in this list produces an error.
+Some mistakes are caught by the Workshop or repository checks. Others remain possible in structurally valid content. Check the actual learner experience.
 
 | Fault | Symptom |
 |---|---|
 | Missing or wrong `<packageId>:<moduleId>` illustration | A generic fallback or the wrong conceptual diagram appears instead of the intended course visual |
-| `moduleId` naming a stage that does not exist | Content unreachable |
-| A stage missing from the diagnostic pool | Excluded from the recommendation |
-| Course name or stage count hardcoded in a view | Wrong package's name after switching |
+| `moduleId` naming a section that does not exist | Content unreachable |
+| A section missing from the diagnostic pool | Excluded from the recommendation |
+| Course name or section count hardcoded in a view | Wrong package's name after switching |
 | Optional manifest field unhandled at a render site | Stranded label with nothing after it |
 | SVG label positioned from a variable | Collides or leaves the canvas |
 | `grid-template-columns: 1fr` around a `<pre>` or table | Horizontal overflow, often clipped |
 | Colour changed without its background | Text the same colour as what is behind it |
-| Flat shuffle over a question pool | A practice set drawn from one stage |
+| Flat shuffle over a question pool | A practice set drawn from one section |
 | Allowed HTTPS URL points to the wrong version or authority | Syntax passes while provenance is wrong |
 | Two trainers edit the same portable draft revision separately | Both copies retain the same lineage until compared; there is no automatic merge |
 
@@ -338,8 +340,8 @@ The suite catches structure, measurement and coverage. It does not read. These n
 
 | Fault | Where it comes from |
 |---|---|
-| A stage defining its terms after using them | Sections ordered by the author's priorities, not the reader's |
-| A title or subtitle that no longer fits | Content moved between stages; the heading did not follow |
-| Two stages claiming the same subject | A fold or a new stage that overlapped an existing one |
+| A section defining its terms after using them | Sections ordered by the author's priorities, not the reader's |
+| A title or subtitle that no longer fits | Content moved between sections; the heading did not follow |
+| Two sections claiming the same subject | A fold or a new section that overlapped an existing one |
 | A reference entry describing a structure the course no longer teaches | Toolkit prompts, field guide entries and question rationales embed structural assumptions |
 | Prose that is accurate and unreadable | Nothing measures whether an explanation lands |

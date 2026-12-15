@@ -27,7 +27,7 @@ Learner-facing wording also follows the Australian Government Style Manual's pla
 | Main text and application structure | Graphite on white or a light Graphite tint | The guide approves Graphite with white and discourages arbitrary substitute colours |
 | Primary actions and focus | White on Spruce in light mode; black on Eucalyptus in dark mode | These are approved regular-text pairings; Eucalyptus is not used behind small white text |
 | Visible brand accent | Eucalyptus on the departmental banner edge and restrained application accents | Gives a clear DEWR cue without making a low-contrast colour carry meaning |
-| Stages and diagrams | Exact core, supporting or data colours with a separately tested text-safe partner | Colour differentiates content but is never the only cue |
+| Course sections and diagrams | Exact core, supporting or data colours with a separately tested text-safe partner | Colour differentiates content but is never the only cue |
 | Data visualisation | Dedicated DATA colours, direct labels and restrained series counts | Matches the guide's chart palette and avoids legend-only interpretation |
 | Typography | Aptos family with offline system fallbacks | Matches the June 2026 department-wide type direction |
 | Icons | Existing rounded, outline Lucide icons with consistent stroke | Matches the required rounded-outline visual language; icon meaning is also supplied by text or an accessible name |
@@ -53,4 +53,4 @@ The technical theme is implemented and regression-tested. The following evidence
 2. complete representative manual keyboard, screen-reader, zoom and device checks;
 3. replace the embedded logo files only if the Design team supplies a newer approved brand asset pack.
 
-The automated suite verifies the default theme across every course stage in light and dark modes. The palette values are a tested contract so a future edit cannot silently restore superseded colours.
+The automated suite verifies the default theme across every course section in light and dark modes. The palette values are a tested contract so a future edit cannot silently restore superseded colours.

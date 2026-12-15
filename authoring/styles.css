@@ -213,12 +213,7 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-
 .workflow-list li > span { display: grid; place-items: center; width: 30px; height: 30px; margin-bottom: 12px; color: var(--forest-950); border-radius: 9px; background: var(--gold-soft); font-size: .75rem; font-weight: 900; }
 .workflow-list strong { color: var(--forest-950); font-size: .82rem; }
 .workflow-list p { margin: 6px 0 0; color: var(--muted); font-size: .72rem; line-height: 1.5; }
-.instruction-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
-.status-guide, .output-guide { display: grid; gap: 0; margin: 0; }
-.status-guide > div, .output-guide > div { display: grid; grid-template-columns: 126px minmax(0, 1fr); gap: 14px; padding: 13px 0; border-bottom: 1px solid var(--line); }
-.status-guide > div:last-child, .output-guide > div:last-child { border-bottom: 0; }
-.status-guide dt, .output-guide dt { color: var(--forest-800); font-size: .77rem; font-weight: 900; }
-.status-guide dd, .output-guide dd { margin: 0; color: var(--muted); font-size: .74rem; line-height: 1.5; }
+
 .offline-flow { display: grid; grid-template-columns: 35px minmax(0, 1fr); gap: 13px; }
 .offline-flow p { margin: 0 0 13px; color: var(--muted); font-size: .8rem; line-height: 1.55; }
 .offline-flow p:last-child { margin: 13px 0 0; }
@@ -607,9 +602,8 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-
   .page-heading.with-action { display: grid; align-items: start; gap: 4px; }
   .page-heading.with-action h1 { font-size: 1.75rem; }
   .stage-switcher label, .stage-switcher select { min-width: 0; }
-  .instruction-hero, .instruction-grid, .workflow-list, .form-grid, .contrast-editor, .release-checklist, .release-progress, .connection-map, .connection-steps { grid-template-columns: 1fr; }
+  .instruction-hero, .workflow-list, .form-grid, .contrast-editor, .release-checklist, .release-progress, .connection-map, .connection-steps { grid-template-columns: 1fr; }
   .blueprint-list { grid-template-columns: 1fr; }
-  .status-guide > div, .output-guide > div { grid-template-columns: 1fr; gap: 5px; }
   .option-row { grid-template-columns: 1fr; padding: 10px; border: 1px solid var(--line); }
   .advanced-editor summary { grid-template-columns: 82px minmax(0,1fr); }
   .source-editor > summary { grid-template-columns: 32px minmax(0,1fr) auto; }
@@ -690,3 +684,64 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-
 .branching label {display:block;font-weight:650;margin-block:.8rem}
 .branching fieldset {border:1px solid var(--line);border-radius:12px;min-width:0;margin:1rem 0;padding:1rem}
 .branching textarea {display:block;width:100%;border:1px solid var(--line-strong);border-radius:8px;padding:.65rem;font-weight:400}
+
+/* Keep the draft identity visible alongside tools and on-demand guidance. */
+.topbar .help-open { order: 4; flex: none; gap: .35rem; }
+.topbar .help-open span { margin-left: -.12rem; }
+.topbar-meta { flex: none; }
+.instruction-principle strong { margin-top: 0; }
+.instruction-principle .wt-actions { margin-top: .8rem; }
+.instruction-hero .wt-actions { gap: .5rem; }
+.instructions-page .template-grid { grid-template-columns: repeat(auto-fit,minmax(min(100%,240px),1fr)); }
+.instructions-page .template-grid dl { flex-wrap: wrap; gap: .55rem; }
+.instructions-page .lesson-format summary { padding-block: .4rem; }
+.trainer-help {
+  width: min(39rem, 96vw); max-width: 96vw; height: min(48rem, 90dvh); max-height: 96dvh;
+  color: var(--ink); background: var(--paper); border: none; border-radius: var(--radius);
+  box-shadow: var(--shadow); padding: 0; overflow-wrap: anywhere;
+}
+.trainer-help[open] { display: flex; flex-direction: column; }
+.trainer-help::backdrop { background: #15332dcc; }
+body:has(.trainer-help[open]) { overflow: hidden; }
+.trainer-help header { padding: 1rem; background: var(--forest-50); border-bottom: 1px solid var(--line); }
+.help-row { display: flex; align-items: center; justify-content: space-between; gap: .65rem; }
+.help-row h2 { font-size: 1.3rem; color: var(--forest-900); margin: 0; }
+.help-row + .help-row { margin-top: .65rem; }
+.help-search { position: relative; flex: 1; min-width: 0; }
+.help-search svg { position: absolute; left: .75rem; top: calc(50% - 9px); pointer-events: none; }
+.help-search input { width: 100%; padding: .65rem .6rem .65rem 2.4rem; font-size: 1rem; background: white; color: var(--ink); border: 1px solid var(--line-strong); border-radius: 8px; }
+.trainer-help [role=status] { font-size: .88rem; color: var(--muted); margin-top: .5rem; }
+.help-results { padding: .35rem 1.1rem 1rem; overflow: auto; overscroll-behavior: contain; line-height: 1.5; }
+.help-results details { border-bottom: 1px solid var(--line); }
+.help-results summary { cursor: pointer; color: var(--forest-900); padding-block: .8rem; font-weight: 700; }
+.help-results summary:hover { text-decoration: underline; }
+.help-results details[open] summary { padding-bottom: .5rem; }
+.help-body { border-inline-start: 3px solid var(--dewr-eucalyptus); padding: .2rem 0 .2rem 1rem; margin-bottom: .85rem; }
+.help-body p { font-size: .97rem; margin: 0 0 .8rem; }
+.help-body p:last-child { margin-bottom: 0; }
+.help-body .primary { margin-bottom: .7rem; }
+.help-body .wt-actions { align-items: flex-start; }
+.help-link { display: block; text-align: left; padding: .5rem 0; background: transparent; color: var(--forest-900); border: 0; font-weight: 700; text-decoration: underline; text-underline-offset: .16em; }
+.wt-hint { padding: 0 .75rem; background: var(--forest-50); border-radius: 8px; }
+.wt-hint p { padding-bottom: .8rem; }
+@media (max-width: 1200px) {
+  .topbar .help-open span { display: none; }
+}
+@media (max-width: 860px) {
+  .topbar-meta { display: none; }
+  .topbar .help-open { padding: .45rem; }
+}
+@media (max-width: 510px) {
+  .topbar { gap: .4rem; padding-inline: .65rem; }
+  .topbar .course-kicker { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .topbar .tools-open svg { display: none; }
+  .instruction-hero { grid-template-columns: minmax(0,1fr); }
+  .instruction-principle { padding: .8rem; }
+  .trainer-help { height: 96dvh; }
+  .trainer-help header { padding: .75rem; }
+  .help-results { padding-inline: .9rem; }
+}
+@media (max-height: 420px) {
+  .trainer-help header { padding-block: .45rem; }
+  .trainer-help[open] { display: block; }
+}

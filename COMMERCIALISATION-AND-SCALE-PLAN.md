@@ -284,7 +284,7 @@ published evaluation terms - Discuss a paid organisational pilot
 ## 13. Three-minute demo
 
 1.  Show a real source document and the training problem.
-2.  Open Course Workshop and show source-to-stage structure.
+2.  Open Course Workshop and show source-to-section structure.
 3.  Show teaching, assessment, scenario, feedback and applied work.
 4.  Show review/checks and explain human approval remains authoritative.
 5.  Export/open the learner package.
@@ -448,7 +448,7 @@ requires it.
 ## 23. AI
 
 AI should be an accelerator only when it removes a measured authoring
-bottleneck. Possible later uses include draft stages, questions,
+bottleneck. Possible later uses include draft sections, questions,
 scenarios, glossary extraction and source mapping. Preserve source
 boundaries, review, traceability and human release authority.
 

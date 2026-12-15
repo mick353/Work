@@ -21,7 +21,7 @@ The next phase is **authority mapping and stakeholder research**. No course pack
 3. the relevant accountabilities and delegations;
 4. which obligations are discretionary, subject to formal acceptance or exception, or mandatory;
 5. which recurring delivery failures matter most in practice;
-6. whether the proposed course stages remain the right structure once those facts are known.
+6. whether the proposed course sections remain the right structure once those facts are known.
 
 ---
 
@@ -360,15 +360,15 @@ For a high-consequence, contested, supplier-dependent or compliance-sensitive de
 
 ## 11. Provisional course architecture
 
-The stage structure below is a **design hypothesis**, not a locked curriculum.
+The section structure below is a **design hypothesis**, not a locked curriculum.
 
-Authority mapping and stakeholder research may justify merging, removing, reordering or splitting stages.
+Authority mapping and stakeholder research may justify merging, removing, reordering or splitting sections.
 
-The current proposal is nine core stages rather than a predetermined twelve-stage package.
+The current proposal is nine core sections rather than a predetermined twelve-section package.
 
 ---
 
-### Stage 1 — What decision are we trying to support?
+### Section 1 — What decision are we trying to support?
 
 #### Outcome
 
@@ -391,7 +391,7 @@ Testing shows what happened under selected conditions. Assurance interprets evid
 
 ---
 
-### Stage 2 — Start with outcomes, obligations and failure consequences
+### Section 2 — Start with outcomes, obligations and failure consequences
 
 #### Outcome
 
@@ -417,7 +417,7 @@ A feature used by 90% of users may be low consequence if it fails temporarily. A
 
 ---
 
-### Stage 3 — Turn requirements and risks into evidence needs
+### Section 3 — Turn requirements and risks into evidence needs
 
 #### Outcome
 
@@ -438,11 +438,11 @@ Ambiguous requirements do not only create build risk; they create evidence risk 
 - assumptions;
 - evidence sufficiency.
 
-The stage should explicitly avoid turning traceability into document bureaucracy. The useful question is whether important obligations and risks can be linked to sufficient evidence.
+The section should explicitly avoid turning traceability into document bureaucracy. The useful question is whether important obligations and risks can be linked to sufficient evidence.
 
 ---
 
-### Stage 4 — Design proportionate assurance evidence
+### Section 4 — Design proportionate assurance evidence
 
 #### Outcome
 
@@ -474,7 +474,7 @@ The answer is not automatically “more tests”; it is “what evidence is miss
 
 ---
 
-### Stage 5 — Interpret metrics and defects without being captured by them
+### Section 5 — Interpret metrics and defects without being captured by them
 
 #### Outcome
 
@@ -515,7 +515,7 @@ The course must not train learners to assume that every dashboard conceals a hid
 
 ---
 
-### Stage 6 — Business acceptance, UAT and fitness for purpose
+### Section 6 — Business acceptance, UAT and fitness for purpose
 
 #### Outcome
 
@@ -542,7 +542,7 @@ The course should also include a case where UAT is appropriately scoped and suff
 
 ---
 
-### Stage 7 — Non-functional, data and operational readiness
+### Section 7 — Non-functional, data and operational readiness
 
 #### Outcome
 
@@ -575,7 +575,7 @@ The learner should be taught when specialist evidence is required, how to interp
 
 ---
 
-### Stage 8 — Make a defensible release recommendation
+### Section 8 — Make a defensible release recommendation
 
 #### Outcome
 
@@ -608,7 +608,7 @@ Replace them with scoped, evidence-based statements.
 
 ---
 
-### Stage 9 — Validate the decision after release
+### Section 9 — Validate the decision after release
 
 #### Outcome
 
@@ -631,7 +631,7 @@ Release approval is not proof that the assurance model was correct. Production e
 - lessons for future assurance;
 - updating future risk models.
 
-This stage should deliberately bridge into the Closure Reports course.
+This section should deliberately bridge into the Closure Reports course.
 
 ---
 
@@ -928,9 +928,9 @@ The repository’s existing minimum standards remain authoritative.
 
 A reasonable pilot might begin with approximately:
 
-- 8–9 stages;
+- 8–9 sections;
 - a focused knowledge-check pool sufficient to avoid rote repetition;
-- 2 or so strong scenarios per stage where judgement is genuinely useful;
+- 2 or so strong scenarios per section where judgement is genuinely useful;
 - a diagnostic focused on reasoning weaknesses;
 - a compact flashcard set weighted toward discrimination and application;
 - 3 worked cases;
@@ -1165,7 +1165,7 @@ The next phase should complete the following:
 10. Identify current release recommendation / decision artefacts, if any.
 11. Interview or obtain input from representative target learners and decision-makers.
 12. Collect only examples that can be safely used; otherwise build synthetic equivalents.
-13. Re-test the proposed nine-stage architecture against the actual process.
+13. Re-test the proposed nine-section architecture against the actual process.
 14. Decide whether requirements, migration, operational readiness or vendor assurance should remain inside this course or become separate packages.
 
 ---
@@ -1184,8 +1184,8 @@ The next phase should complete the following:
 
 - confirm the primary workplace task;
 - confirm the learner;
-- confirm or revise stage structure;
-- map each important decision / artefact to a stage;
+- confirm or revise section structure;
+- map each important decision / artefact to a section;
 - define outcomes and core ideas.
 
 ### Phase C — Pilot content

@@ -54,19 +54,19 @@ If you are an AI agent picking this up cold: read AUTHORING.md end to end before
 
 **DEWR visual theme:** the normal learner link above now uses the departmental colour and Aptos typography treatment. Existing bookmarks containing `?brand=dewr` remain compatible, but the parameter is no longer needed. See [DEWR-VISUAL-THEME.md](DEWR-VISUAL-THEME.md).
 
-**For trainers creating a course:** <https://mick353.github.io/Work/course-workshop/>. Its first page is the complete author/review/release guide. A trainer can start blank or safely clone a maintained course, edit its content and additional questions, import a PDF/image source deck and course-section visuals, use the live learner reference and full preview, then export one learner course. Drafts remain in that browser; using the published tool does not add anything to the learner site.
+**For trainers creating a course:** <https://mick353.github.io/Work/course-workshop/>. Follow the quick start or try the fictional **worked mini-course**. Open [Help & guidance](COURSE-WORKSHOP.md#help-inside-workshop) on any screen for examples, searchable offline instructions and help with the current draft’s export requirements. A trainer can start blank or safely clone a maintained course, edit its content and additional questions, import a PDF/image source deck and course-section visuals, use the live learner reference and full preview, then export one learner course. Drafts remain in that browser; using the published tool does not add anything to the learner site.
 
 **On your phone:** open that link, then add it to your home screen — *Share → Add to Home Screen* on iOS, or *⋮ → Install app* on Android. It installs with its own icon, opens without browser chrome, and works offline afterwards.
 
 **Anywhere else:** download **`Product-Management-Learning-System.html`** and open it in any modern browser. That one file is everything — both courses, all 98 slides, no installation, no server, no network. It works from a USB stick, an email attachment or a network share.
 
-Learner progress is stored in the browser's local storage and is not transmitted by the application. When a course version changes, the player asks whether to keep that course's saved work or start it fresh. Course Workshop drafts use a separate local IndexedDB store so decks and images fit; portable draft v2 files carry stable identity and revision metadata. There is no account, login, application server or telemetry. Locally entered learner answers and trainer-authored material can still contain personal, sensitive or internal information, so downloaded backups and draft files must be handled appropriately. Progress and drafts do **not** follow you between machines—use **Settings → Download a backup** for learner progress and **Save/share complete draft** in Course Workshop for authoring work.
+Learner progress is stored in the browser's local storage and is not transmitted by the application. When a course version changes, the player asks whether to keep that course's saved work or start it fresh. Course Workshop drafts use a separate local IndexedDB store so decks and images fit; portable draft v2 files carry stable identity and revision metadata. There is no account, login, application server or telemetry. Locally entered learner answers and trainer-authored material can still contain personal, sensitive or internal information, so downloaded backups and draft files must be handled appropriately. Progress and drafts do **not** follow you between machines—use **Settings → Download a backup** for learner progress and **Save/share draft** in Course Workshop for authoring work.
 
 The recommended loop:
 
 1. Take the diagnostic, or begin at Section 1.
 2. Read a short lesson, then explain the idea from memory.
-3. Complete the knowledge check and both decision scenarios.
+3. Score at least 75% on the knowledge check and solve every scored scenario to master a section.
 4. Return to **Review** on later days for scheduled retrieval practice.
 5. Use the toolkit, the field guide and the capstone to apply the method to a realistic government-service case.
 
@@ -113,7 +113,7 @@ npx playwright install chromium   # once, before the first QA run
 npm run build      # learner builds plus offline and published Course Workshop
 npm run export:course -- pm-fundamentals  # isolated standalone + web export
 npm run export:all # isolated exports for every registered course
-npm run build:authoring  # rebuilds both identical Course Workshop copies
+npm run build:authoring  # rebuilds the offline and hosted Workshop editions
 npm run course:inspect -- path/to/course-package.zip # read-only release inspection
 npm run course:install -- path/to/course-package.zip # add to combined catalogue
 npm run course:host -- path/to/course-package.zip    # add an individual URL
@@ -121,6 +121,7 @@ npm run dev        # rebuild on change
 npm run typecheck  # tsc --noEmit
 npm run qa         # combined-site browser verification
 npm run qa:exports # build and verify every isolated course export
+npm run qa:help      # offline trainer guidance and worked example round-trip
 npm run qa:authoring # browser and generated-output verification for Course Workshop
 npm run qa:release # package install/host, tamper and nested-cache checks
 npm run verify     # all learner, export, Workshop and release checks
@@ -164,13 +165,13 @@ pip install python-pptx pillow
 python3 scripts/import-slides.py pm-fundamentals path/to/deck.pptx
 ```
 
-The script reads the stage-to-slide mapping from `src/courses/<course-id>/course.ts`, writes metadata beside it, and writes images to `public/courses/<course-id>/slides/`. The QA suite then asserts that the declared slides and citations resolve.
+The script reads the section-to-slide mapping from `src/courses/<course-id>/course.ts`, writes metadata beside it, and writes images to `public/courses/<course-id>/slides/`. The QA suite then asserts that the declared slides and citations resolve.
 
 ### QA
 
 `scripts/qa.mjs` runs the combined-site browser suite and writes its exact result to `qa-report.json`; passing rows carry observations while only failing rows carry failure messages. Shared checks cover the catalogue, and each maintained course is also evaluated against its explicit versioned quality profile. Some end-to-end learner journeys intentionally exercise one representative package and are named accordingly. `scripts/qa-exports.mjs` builds each course separately and verifies bundle isolation, versioned release hashes, single-course navigation, accessibility and course-scoped capstone downloads. `scripts/qa-authoring.mjs` verifies the separate authoring tool, v1→v2 migration, release gate, source/media hardening, content digests and generated outputs. `scripts/qa-release.mjs` proves controlled inspection/installation/hosting, exact-content and executable tamper refusal, and distinct service-worker caching for nested pages. Playwright and its Chromium are resolved from `node_modules`, so there are no absolute paths.
 
-It covers question-bank integrity, scoring arithmetic, mastery gating, backup round-trip including rejection of malformed files, package switching **through the control a learner clicks**, contrast on every stage page in every supported theme and brand mode, axe-core rules tagged to WCAG 2.0/2.1 A/AA with serious and critical impacts, line measure and horizontal overflow at 390, 768, 1100, 1440 and 1920 px, the project's 24 px target-size rule, keyboard and focus behaviour, reduced motion, and console hygiene. The product design target is WCAG 2.2 Level AA; the automated rules are regression evidence within that target, not a claim of complete conformance.
+It covers question-bank integrity, scoring arithmetic, mastery gating, backup round-trip including rejection of malformed files, package switching **through the control a learner clicks**, contrast on every section page in every supported theme and brand mode, axe-core rules tagged to WCAG 2.0/2.1 A/AA with serious and critical impacts, line measure and horizontal overflow at 390, 768, 1100, 1440 and 1920 px, the project's 24 px target-size rule, keyboard and focus behaviour, reduced motion, and console hygiene. The product design target is WCAG 2.2 Level AA; the automated rules are regression evidence within that target, not a claim of complete conformance.
 
 The rules governing additions to the suite are in [STANDARDS.md](STANDARDS.md#10-rules-for-the-check-suite-itself).
 
@@ -191,6 +192,9 @@ exports/               GENERATED, ignored — current + versioned isolated relea
 authoring/              Separate Course Workshop React source
   assets/               Workshop icon masters and generated device sizes
   manifest.webmanifest  Route-scoped Workshop install metadata
+  Help.tsx             Contextual guide, search and draft-specific release help
+  help-content.ts      Screen examples, topics and Course tools guidance
+  worked-example.ts    Fictional short course, separate from the catalogue
   AdvancedEditor.tsx   Cases, toolkit, capstone, guide, differences, exemplars
   MediaEditor.tsx      Source-deck and course-owned image workflow
   media.ts             PDF/image conversion into inert embedded assets
@@ -227,7 +231,7 @@ src/
   courses/
     pm-fundamentals/   Self-contained course source
       index.ts         Manifest and complete TrainingPackage assembly
-      course.ts        Stages, lessons, questions and scenarios
+      course.ts        Sections, lessons, questions and scenarios
       reference.ts     Cards, cases, capstone, field guide and sources
       slides.ts        GENERATED deck metadata
     closure-reports/   Same boundary for Closure Reports
@@ -243,9 +247,9 @@ src/
 
   components.tsx       Shared UI: question cards, feedback, tables, source chips
   charts.tsx           Hand-rolled SVG charts, each with a hidden data table
-  illustrations.tsx    Conceptual SVG diagrams, keyed by package id + stage id
+  illustrations.tsx    Conceptual SVG diagrams, keyed by package id + section id
 
-  views-learn.tsx      Dashboard, learning path, stage view, diagnostic
+  views-learn.tsx      Dashboard, learning path, section view, diagnostic
   views-practice.tsx   Spaced review, mixed practice
   views-apply.tsx      Toolkit, capstone, worked cases, glossary, field guide
   views-results.tsx    Results charts, record of completion

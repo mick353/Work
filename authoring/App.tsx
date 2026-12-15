@@ -75,7 +75,8 @@ import { checkEditable } from "./check-draft";
 import { download } from "./downloads";
 import { DraftConflict, savedRevision, readBrowserDraft, writeBrowserDraft } from "./storage";
 
-type View = "instructions" | "setup" | "stages" | "supports" | "advanced" | "media" | "review";
+import { HelpPanel, type HelpStart } from "./Help";
+import { connections, pageHelp, quickStart, type WorkshopPage as View } from "./help-content";
 type IssueFilter = "all" | AuthoringIssue["severity"];
 type InitialDraft = LoadedDraft & { storageLoadError?: string };
 
@@ -784,6 +785,7 @@ export function App() {
   };
 
   const [testRun, setTestRun] = useState(() => crypto.randomUUID());
+  const [help, setHelp] = useState<HelpStart | null>(null);
   const [tools,setTools]=useState<number|null>(null);
   const [editKey,bump]=useState(0);
   const editCopy=(next:TrainingPackage,id:string)=>{
@@ -817,9 +819,10 @@ export function App() {
   };
   const partial = useMemo(() => view === "stages" && currentStage && entry.content.modules.length > 1 ?
     sectionPreview(entry, currentStage.id) : undefined, [entry, view, currentStage]);
-  const launchPreview = (sample: TrainingPackage, key: string) => {
+  const launchPreview = (sample: TrainingPackage, key: string, fromHelp = false) => {
     const tab = window.open("about:blank", "_blank");
     if (!tab) {
+      if (fromHelp) return false;
       setMessage("The preview could not open. Allow pop-ups for Course Workshop and try again.");
       window.scrollTo({ top: 0 });
       return;
@@ -833,11 +836,12 @@ export function App() {
       tab.document.open();
       tab.document.write(html);
       tab.document.close();
-      return;
+      return true;
     }
     const url = URL.createObjectURL(new Blob([html], { type: "text/html" }));
     tab.location.replace(url);
     window.setTimeout(() => URL.revokeObjectURL(url), 60_000);
+    return true;
   };
   const preview = () => {
     if (contentReady) launchPreview(entry, testRun + "-" + lineage.draftId);
@@ -850,86 +854,64 @@ export function App() {
         <div>
           <span className="eyebrow">Start here · Course Workshop {__STUDIO_VERSION__}</span>
           <h1>Create or continue a course</h1>
-          <p>Start blank, adapt a published course or open a draft someone shared with you.</p>
-          <button type="button" className="secondary" onClick={() => importRef.current?.click()}><Upload size={16}/>Open saved JSON</button>
+          <p>Start with one decision you want someone to make at work.</p>
+          <div className="wt-actions">
+            <button type="button" className="secondary" onClick={() => setTools(1)}>Start from a guided plan</button>
+            <button type="button" className="secondary" onClick={() => setHelp("worked")}>Explore a worked mini-course</button>
+          </div>
         </div>
         <div className="instruction-principle">
-          <ShieldCheck size={28} />
-          <strong>Your draft is not uploaded</strong>
-          <p>Autosave uses this browser only. Download the JSON draft when moving machines or handing work to another trainer.</p>
+          <strong>Returning to a draft?</strong>
+          <p>Autosave stays in this browser. Use Save/share draft to take a copy with you.</p>
+          <div className="wt-actions">
+            <button type="button" className="secondary" onClick={()=>setTools(0)}>My courses &amp; history</button>
+            <button type="button" className="secondary" onClick={() => importRef.current?.click()}><Upload size={16}/>Open saved JSON</button>
+          </div>
         </div>
       </div>
 
-      <div className="wt-actions"><button className="secondary" onClick={()=>setTools(1)}>Start from a guided plan</button><button className="secondary" onClick={()=>setTools(0)}>My courses &amp; history</button></div>
-      <Card title="Choose how to start" eyebrow="Blank course or editable copy">
-        <p className="section-intro">Start with a clean structure, or copy a maintained course when its learning pattern is genuinely useful. A copy becomes a separate local draft and never alters the published original.</p>
+      <div className="first-pass-grid" role="region" aria-label="Quick start">
+        {quickStart.map(([name, detail], i) => <article key={name}>
+          <span>{i + 1}</span><div><strong>{name}</strong><p>{detail}</p></div>
+        </article>)}
+      </div>
+      <Card title="Start blank or adapt an example" eyebrow="New draft">
+        <p className="section-intro">Save your current draft first. Cloning makes an editable copy and leaves the published course unchanged.</p>
         <div className="template-grid start-options">
-          <article><span className="pill">Blank course</span><h3>Start from a clean structure</h3><p>Use the guided seven-step form to design a new course from its audience, final performance and evidence base.</p><dl><div><dt>Course section</dt><dd>1 starter</dd></div><div><dt>Review</dt><dd>Fresh record</dd></div></dl><button type="button" className="primary" onClick={() => startBlankCourse("setup")}><Plus size={17} />Start blank course</button></article>
-          {__COURSE_TEMPLATES__.map((template) => <article key={template.manifest.id}><span className="pill">Published template</span><h3>{template.manifest.title}</h3><p>{template.manifest.summary}</p><dl><div><dt>{pluralize(template.content.modules.length, "Course section")}</dt><dd>{template.content.modules.length}</dd></div><div><dt>Deck</dt><dd>{template.content.slides.length ? `${template.content.slides.length} ${pluralize(template.content.slides.length, "slide")}` : "None"}</dd></div><div><dt>Version</dt><dd>{template.manifest.version}</dd></div></dl><button type="button" className="secondary" onClick={() => cloneTemplate(template)}><Library size={17} />Clone as new course</button></article>)}
+          <article><span className="pill">Blank course</span><h3>Start from a clean structure</h3><p>One standard section. Add more as you go.</p><dl><div><dt>Course section</dt><dd>1 starter</dd></div><div><dt>Review</dt><dd>Fresh record</dd></div></dl><button type="button" className="primary" onClick={() => startBlankCourse("setup")}><Plus size={17} />Start blank course</button></article>
+          {__COURSE_TEMPLATES__.map((template) => <article key={template.manifest.id}><span className="pill">Published template</span><h3>{template.manifest.title}</h3><p>{template.manifest.subtitle}</p><dl><div><dt>{pluralize(template.content.modules.length, "Course section")}</dt><dd>{template.content.modules.length}</dd></div><div><dt>Deck</dt><dd>{template.content.slides.length ? `${template.content.slides.length} ${pluralize(template.content.slides.length, "slide")}` : "None"}</dd></div><div><dt>Version</dt><dd>{template.manifest.version}</dd></div></dl><button type="button" className="secondary" onClick={() => cloneTemplate(template)}><Library size={17} />Clone as new course</button></article>)}
         </div>
       </Card>
 
       {reference}
-      <Card title="Start with these three essentials" eyebrow="A simple first pass">
-        <div className="first-pass-grid">
-          <article><span>1</span><div><strong>Set the course promise</strong><p>Add the audience, title, outcome and sources. These explain why the course exists and what learners will be able to do.</p></div></article>
-          <article><span>2</span><div><strong>Build one course section</strong><p>Write the lesson parts first. Then add the questions, decisions and assignment that let learners practise the idea.</p></div></article>
-          <article><span>3</span><div><strong>Preview before perfecting</strong><p>Use the live learner reference as you work. Complete the supporting material and release record only when the course shape is sound.</p></div></article>
-        </div>
-        <p className="section-intro">You do not need every optional feature before the first preview. Start with Course setup and Teach; the other steps extend the learner experience when the subject calls for them.</p>
-      </Card>
-
-      <Card title="The complete workflow" eyebrow="Seven controlled steps">
-        <ol className="workflow-list">
-          <li><span>1</span><div><strong>Set up the course</strong><p>Name the owner, version and governing sources. Keep the status as Draft while the shape is changing.</p></div></li>
-          <li><span>2</span><div><strong>Teach the subject</strong><p>Write course sections in learner order, then add knowledge checks, applied scenarios and a worked assignment.</p></div></li>
-          <li><span>3</span><div><strong>Reinforce it</strong><p>Add an independent diagnostic, review cards, glossary terms and observable practice contrasts.</p></div></li>
-          <li><span>4</span><div><strong>Connect it to practice</strong><p>Add the cases, toolkit, capstone, field guide, source differences and exemplars the subject needs.</p></div></li>
-          <li><span>5</span><div><strong>Add useful media</strong><p>Import a source deck and section visuals. Describe every image and connect precise citations to relevant slides.</p></div></li>
-          <li><span>6</span><div><strong>Review the whole course</strong><p>Clear the automated checks, preview the real learner player and complete the human release checklist.</p></div></li>
-          <li><span>7</span><div><strong>Choose the delivery route</strong><p>Share one offline HTML course, host it at its own URL, or install its package into the combined catalogue.</p></div></li>
-        </ol>
-      </Card>
-
-      <Card title="Plan the course before filling the form" eyebrow="Five-part course blueprint">
-        <p className="section-intro">A short blueprint prevents a collection of content from masquerading as a course. Agree these five decisions before writing detailed course sections.</p>
+      <details className="lesson-format">
+        <summary>Plan your course · five questions</summary>
         <ol className="blueprint-list">
-          <li><strong>Audience</strong><span>Who will use the capability, and what can they already do?</span></li>
-          <li><strong>Final performance</strong><span>What must the learner be able to decide, produce or demonstrate?</span></li>
-          <li><strong>Evidence base</strong><span>Which governing documents, standards or subject-matter sources support the teaching?</span></li>
-          <li><strong>Learning sequence</strong><span>What three to nine course sections move the learner from starting point to final performance?</span></li>
-          <li><strong>Assessment approach</strong><span>What questions, scenarios and produced work will show that the capability transfers to practice?</span></li>
+          <li><strong>Audience</strong><span>Who needs this and what do they already know?</span></li>
+          <li><strong>Outcome</strong><span>What should they decide, produce or demonstrate?</span></li>
+          <li><strong>Sources</strong><span>Which material supports your teaching?</span></li>
+          <li><strong>Sequence</strong><span>Is one section enough? If not, what comes next?</span></li>
+          <li><strong>Evidence</strong><span>What would show that they can do the task?</span></li>
         </ol>
-      </Card>
-
-      <Card title="How information travels through the Workshop" eyebrow="Connect once, reuse safely">
+      </details>
+      <details className="lesson-format">
+        <summary>Explore the seven Workshop screens</summary>
+        <ol className="workflow-list">
+          {NAV.map(({id, label}, i) => <li key={id}><span>{i+1}</span><div><strong>{label}</strong><p>{pageHelp[id].task}</p></div></li>)}
+        </ol>
+      </details>
+      <details className="lesson-format">
+        <summary>How sources, sections and results connect</summary>
         <div className="connection-map">
-          <div><strong>Sources</strong><span>Register each source once in Course setup. Reuse it in lesson citations, field-guide entries, source-deck slides and section visuals.</span></div>
-          <div><strong>Course sections</strong><span>Each stable section id connects its lesson parts, questions, diagnostic, review cards, glossary, practice contrast, cases and media.</span></div>
-          <div><strong>Review</strong><span>Checks read the complete connected course. Selecting an issue returns to the relevant step, course section and field.</span></div>
-          <div><strong>Outputs</strong><span>Preview, learner HTML and ZIP outputs are generated from the same draft. You do not re-enter content for each delivery route.</span></div>
+          {connections.map(([label, detail]) => <div key={label}><strong>{label}</strong><span>{detail}</span></div>)}
         </div>
-      </Card>
-
-      <div className="instruction-grid">
-        <Card title="What the statuses mean" eyebrow="Status never publishes by itself">
-          <dl className="status-guide">
-            <div><dt>Draft</dt><dd>The structure and wording are still changing. Save and preview only.</dd></div>
-            <div><dt>In development</dt><dd>The course is complete enough for structured review and testing.</dd></div>
-            <div><dt>Available</dt><dd>The release status. Final outputs unlock only after content checks and the release checklist also pass.</dd></div>
-            <div><dt>Retired</dt><dd>Kept for record or migration, but not intended for new learners.</dd></div>
-          </dl>
-        </Card>
-        <Card title="What each output is for" eyebrow="One course, three delivery choices">
-          <dl className="output-guide">
-            <div><dt>Training HTML</dt><dd>One offline learner file. Email it, copy it to a drive or open it from a shared folder.</dd></div>
-            <div><dt>Hosted-course ZIP</dt><dd>An <code>index.html</code> folder ready for its own web address under <code>training/&lt;course-id&gt;/</code>.</dd></div>
-            <div><dt>Repository package</dt><dd>Course data, hosted page, validation/release record and exact files for installing into the combined catalogue.</dd></div>
-            <div><dt>Draft JSON</dt><dd>The editable source for Course Workshop. It is not a learner course.</dd></div>
-          </dl>
-        </Card>
-      </div>
-
+      </details>
+      <section className="release-boundary">
+        <AlertTriangle size={22}/>
+        <div><strong>Before you share</strong>
+          <p>After approval, share one offline HTML course, host it at its own URL or add it to the combined catalogue. Anything hosted publicly can be downloaded. Check the audience and permissions first.</p>
+        </div>
+      </section>
       <details className="lesson-format"><summary>For release custodians · install or host an approved package</summary>
         <div className="offline-flow">
           <FolderGit2 size={25} />
@@ -946,10 +928,6 @@ npm run verify`}</code></pre>
         </div>
       </details>
 
-      <section className="release-boundary">
-        <AlertTriangle size={22} />
-        <div><strong>Public-site warning</strong><p>The published Course Workshop contains no course draft. Anything installed into the public learner catalogue or hosted under its Pages URL becomes publicly downloadable, including the course text embedded in its HTML.</p></div>
-      </section>
     </div>
   );
 
@@ -1000,7 +978,7 @@ npm run verify`}</code></pre>
                 <span className="source-summary-title"><strong>{sourceItem.title.trim() || "Untitled source"}</strong><small>{sourceItem.id.trim() || "Source id missing"}</small></span>
                 <span className="linkage-summary" aria-label={`Source ${index + 1} connection summary`}>
                   <span className={detailsComplete ? sourceItem.checked?.trim() ? "linked" : "pending" : "incomplete"}>{detailsComplete ? sourceItem.checked?.trim() ? `Checked ${sourceItem.checked}` : "Details complete · check pending" : "Source details incomplete"}</span>
-                  <span>{lessonUses} lesson section{lessonUses === 1 ? "" : "s"}</span>
+                  <span>{lessonUses} lesson part{lessonUses === 1 ? "" : "s"}</span>
                   <span>{guideUses} guide entr{guideUses === 1 ? "y" : "ies"}</span>
                   <span>{mediaUses} media item{mediaUses === 1 ? "" : "s"}</span>
                 </span>
@@ -1095,7 +1073,7 @@ npm run verify`}</code></pre>
         <Card title={`Section ${stage.number}: ${stage.title || "Untitled"}`} eyebrow="Identity and outcome" actions={<button type="button" className="icon-danger" title="Remove course section" aria-label={`Remove Section ${stage.number}`} onClick={() => deleteStage(stage)}><Trash2 size={18} /></button>}>
           <GuidancePanel title="Show a well-shaped course section">
             <p><strong>Outcome:</strong> “Assess whether the evidence supports closing the project and identify the next accountable action.”</p>
-            <p><strong>Core idea:</strong> One memorable explanation—not a list of topics. Each lesson section should establish, demonstrate or apply that idea.</p>
+            <p><strong>Core idea:</strong> One memorable explanation—not a list of topics. Each lesson part should establish, demonstrate or apply that idea.</p>
           </GuidancePanel>
           <div className="form-grid">
             <StableId id={`stage-${stage.id}-id`} label="Stable section id" value={stage.id} onCommit={(value) => changeStageId(stage.id, value)} hint="Used by questions, progress and support content" />
@@ -1133,7 +1111,7 @@ npm run verify`}</code></pre>
                     onChange={value => updateStage(stage.id, item => ({...item, sections:item.sections.map((part, i) => i === index ? {...part, bullets:value.split("\n")} : part)}))} />
                   <TableFields table={section.table} onChange={table => updateStage(stage.id, item => ({...item, sections:item.sections.map((part, i) => i === index ? {...part, table} : part)}))} />
                 </details>
-                <fieldset id={`stage-${stage.id}-section-${index}-source`} className="source-picker"><legend>Sources for this section</legend><p>Selecting a source displays its attribution in the lesson. Add a locator when the claim comes from a particular page, section or imported slide.</p>{entry.content.sources.map((sourceItem) => {
+                <fieldset id={`stage-${stage.id}-section-${index}-source`} className="source-picker"><legend>Sources for this lesson part</legend><p>Selecting a source displays its attribution in the lesson. Add a locator when the claim comes from a particular page, section or imported slide.</p>{entry.content.sources.map((sourceItem) => {
                   const selected = (section.sourceIds ?? []).includes(sourceItem.id);
                   const reference = section.sourceReferences?.find((item) => item.sourceId === sourceItem.id);
                   return <div className="source-reference-editor" key={sourceItem.id}><label><input type="checkbox" checked={selected} onChange={(event) => updateStage(stage.id, (item) => {
@@ -1315,7 +1293,7 @@ npm run verify`}</code></pre>
         </div>
       </Card>
       <Card title="Release checklist" eyebrow="Recorded human decisions">
-        <div className="release-progress" aria-label="Release gate progress">
+        <div id="release-progress" className="release-progress" role="group" aria-label="Release gate progress">
           <div className={statusAvailable ? "complete" : "incomplete"}><span>Course status</span><strong>{statusAvailable ? "Available" : "Not available"}</strong>{!statusAvailable && <button type="button" onClick={() => focusReleaseTarget("manifest-status", "Course status", "setup")}>Set status</button>}</div>
           <div className={humanDecisionCount === 4 ? "complete" : "incomplete"}><span>Human decisions</span><strong>{humanDecisionCount} of 4 recorded</strong>{humanDecisionCount < 4 && <button type="button" onClick={() => focusReleaseTarget(["release-subject-matter", "release-learning-flow", "release-handling", "release-approved"].find((_, index) => ![release.subjectMatterChecked, release.learningFlowChecked, release.handlingChecked, release.releaseApproved][index]) ?? "release-subject-matter", "Human release decision")}>Complete next</button>}</div>
           <div className={releaseDetailCount === releaseDetails.length ? "complete" : "incomplete"}><span>Release details</span><strong>{releaseDetailCount} of {releaseDetails.length} complete</strong>{releaseDetailCount < releaseDetails.length && <button type="button" onClick={() => focusReleaseTarget(releaseDetails.find((item) => !item.complete)?.id ?? "manifest-reviewed", "Release detail")}>Complete next</button>}</div>
@@ -1351,6 +1329,7 @@ npm run verify`}</code></pre>
         </div>
       </Card>
       <Card title="Generate outputs" eyebrow="Choose the delivery route">
+        {!releaseReady && <button className="help-link" onClick={() => setHelp("export")}>Why can’t I export?</button>}
         <p id="final-output-status" className={`export-gate-status ${releaseReady ? "ready" : "locked"}`}>{releaseReady ? <><Check size={16} />Final outputs are ready. {counts.warnings ? `${counts.warnings} advisory warning${counts.warnings === 1 ? "" : "s"} will be carried in the validation report.` : "There are no advisory warnings."}</> : <><AlertTriangle size={16} />Locked until: {releaseGateReasons.join("; ")}. This is not caused by advisory warnings.</>}</p>
         <div className="export-grid">
           <article><div className="export-icon"><Eye size={24} /></div><h3>Preview</h3><p>Open the actual single-course learner player without declaring a release. Use this for the full learning-flow review.</p><button type="button" className="secondary" disabled={!contentReady} aria-describedby="final-output-status" onClick={preview}><Eye size={17} />Preview course</button><button type="button" disabled={!contentReady} className="secondary" onClick={() => {
@@ -1374,6 +1353,13 @@ npm run verify`}</code></pre>
     <div className="studio-shell" aria-busy={Boolean(cloneProgress)}>
       <div className="visually-hidden" role="status" aria-live="polite" aria-atomic="true">{focusAnnouncement}</div>
       {cloneProgress && <div className="operation-overlay" role="dialog" aria-modal="true" aria-labelledby="operation-title"><div><span className="progress-spinner" /><h2 id="operation-title">Creating the editable course</h2><p>{cloneProgress}</p><small>Large source decks can take a moment. Keep this page open.</small></div></div>}
+      {help && <HelpPanel start={help} view={view} screens={NAV} issues={issues}
+        available={statusAvailable} missing={missingReleaseRecord}
+        onClose={() => setHelp(null)}
+        onIssue={issue => { setHelp(null); navigateIssue(issue); }}
+        onPage={page => { setHelp(null); navigateTo(page); }}
+        onTool={index => { setHelp(null); setTools(index); }}
+        onPreview={sample => !!launchPreview(sample, "worked-" + crypto.randomUUID(), true)}/>}
       {tools!==null&&<WorkshopTools start={tools} draft={{package:entry,release,lineage}} active={currentStage} expected={revision.current}
         canWrite={browserReady&&!pendingSave&&!conflict} ready={contentReady} onOpen={openCourse} onEdit={editCopy} onReviewBy={reviewBy=>setLineage({...lineage,reviewBy})} onClose={()=>setTools(null)}/>}
       <aside className="studio-sidebar">
@@ -1403,7 +1389,13 @@ npm run verify`}</code></pre>
         </div>
       </aside>
       <main id="studio-main" className="studio-main" tabIndex={-1}>
-        <header className="topbar"><button className="secondary tools-open" onClick={()=>setTools(0)}><Library size={16}/>Course tools</button><div><span className="course-kicker">Current draft · revision {lineage.revision}</span><strong>{entry.manifest.title || "Untitled training course"}</strong></div><div className="topbar-meta"><span>v{entry.manifest.version}</span><span>{entry.content.modules.length} {pluralize(entry.content.modules.length, "section")}</span><span>{hasDurationEvidence ? `${packageForExport(entry).content.totalMinutes} min` : "Duration pending"}</span></div></header>
+        <header className="topbar">
+          <div><span className="course-kicker">Current draft · revision {lineage.revision}</span><strong>{entry.manifest.title || "Untitled training course"}</strong></div><div className="topbar-meta"><span>v{entry.manifest.version}</span><span>{entry.content.modules.length} {pluralize(entry.content.modules.length, "section")}</span><span>{hasDurationEvidence ? `${packageForExport(entry).content.totalMinutes} min` : "Duration pending"}</span></div>
+          <button className="secondary tools-open" onClick={()=>setTools(0)}><Library size={16}/>Course tools</button>
+          <button className="secondary help-open" aria-label="Help & guidance" aria-haspopup="dialog" onClick={() => setHelp("page")}>
+            <CircleHelp size={17} aria-hidden="true"/>Help<span> &amp; guidance</span>
+          </button>
+        </header>
         {conflict && <div className="notice notice-critical recovery-banner" role="alert">
           <span>Another tab saved a newer draft. Autosave here is paused to protect both copies. Save/share this copy before reopening the latest one.</span>
           <button type="button" className="secondary" onClick={downloadPortableDraft}>Download this copy</button>

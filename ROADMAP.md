@@ -42,6 +42,7 @@ The learner-facing product does not change. Course Workshop embeds the existing 
 
 - Learner review counts now use one definition everywhere: only scheduled cards can be “due”; cards not yet attempted are reported separately. Existing progress, schedules, mastery and attempt history are read without migration or reset.
 - The learner source register is grouped by role, shows the sections or field-guide areas that cite each source, and shows the source's own checked date.
+- [In-app trainer help](COURSE-WORKSHOP.md#help-inside-workshop) includes a short start page, searchable offline guidance, page-specific examples, all Course tools and live release requirements. Trainers can try a fictional mini-course or download a separate editable draft. Ask a first-time trainer to complete a section and locate a blocker without coaching; record any points of hesitation.
 - Course Workshop has an explicit section selector with position and previous/next controls, while retaining the section tabs for quick switching.
 - Source editors can open the registered learner link directly for checking. Review opens the first relevant issue group for a worked draft, while a blank draft remains calm and collapsed.
 - Review now includes a per-section coverage matrix and separate progress for course status, four human decisions and eight release-record details. Each incomplete gate can take the trainer to its next field.
@@ -89,7 +90,7 @@ If registration is ever needed, prefer email one-time codes or magic links over 
 
 ## Smaller things, unscheduled
 
-- **Manual light-theme review.** Automated contrast and accessibility checks exercise all stage pages in both themes; human/device review remains part of the external testing above.
+- **Manual light-theme review.** Automated contrast and accessibility checks exercise all course section pages in both themes; human/device review remains part of the external testing above.
 - **Capability map.** A compact, navigable section-progress view could supplement—not replace—the calm next-action workflow. It must not become a second navigation system or use colour as the only mastery cue.
 - **Command palette.** Combining search, navigation and common keyboard actions may improve expert navigation, but requires a correctly labelled dialog, focus management and mobile restraint.
 - **Calendar export.** A local `.ics` download for scheduled review sessions could help returning learners without accounts, sync or a backend. It must remain optional and never imply a required completion timetable.
