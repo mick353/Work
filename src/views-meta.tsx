@@ -1,3 +1,4 @@
+import {ReadingPreferences} from "./study-tools";
 import { caseStudies, CONTENT_REVIEWED, contrasts, divergences, fieldGuide, flashcards, glossary, manifest, modules, slides, sources, toolkitTemplates } from "./content";
 import { useMemo, useRef, useState } from "react";
 import { AlertTriangle, Brain, ChevronRight, Download, ExternalLink, RotateCcw, Search, Upload } from "lucide-react";
@@ -539,6 +540,7 @@ export function Settings({
         </p>
       )}
 
+      <ReadingPreferences/>
       <section className="settings-block">
         <Download size={24} aria-hidden="true" />
         <div>

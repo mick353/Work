@@ -65,6 +65,7 @@ import { AdvancedEditor } from "./AdvancedEditor";
 import { MediaEditor } from "./MediaEditor";
 import { SlideReferencePicker } from "./SlideReferencePicker";
 import { bindReview, calendarDate, retireChecks } from "./integrity";
+import {SpotPreview} from "./SpotPreview";
 import { sectionPreview } from "./preview";
 import {DecisionEditor} from "./DecisionEditor";
 import { WorkshopTools } from "./WorkshopTools";
@@ -75,6 +76,7 @@ import { checkEditable } from "./check-draft";
 import { download } from "./downloads";
 import { DraftConflict, savedRevision, readBrowserDraft, writeBrowserDraft } from "./storage";
 
+import { useEditingHistory, lastField, rememberField, suggestedIssue } from "./editing";
 import { HelpPanel, type HelpStart } from "./Help";
 import { connections, pageHelp, quickStart, type WorkshopPage as View } from "./help-content";
 type IssueFilter = "all" | AuthoringIssue["severity"];
@@ -443,15 +445,16 @@ function LearnerReference({
 
 export function App() {
   const [initialDraft] = useState<InitialDraft>(freshDraft);
-  const [entry, replaceEntry] = useState<TrainingPackage>(initialDraft.package);
+  const history = useEditingHistory(initialDraft.package);
+  const {entry,replaceEntry}=history;
   const [release, replaceRelease] = useState<ReleaseChecklist>(initialDraft.release);
   const setRelease: typeof replaceRelease = change => {
     setPendingSave(true);
     replaceRelease(change);
   };
-  const setEntry: typeof replaceEntry = (change) => {
+  const setEntry: React.Dispatch<React.SetStateAction<TrainingPackage>> = (change) => {
     setRelease(retireChecks);
-    replaceEntry(change);
+    history.edit(change,activeStage);
   };
   const [lineage, setLineage] = useState<DraftLineage>(initialDraft.lineage);
   const [view, setView] = useState<View>("instructions");
@@ -601,6 +604,7 @@ export function App() {
     let target: HTMLElement | null = null;
     if (pendingIssue && pendingIssue.area === view) {
       target = pendingIssue.targetId ? document.getElementById(pendingIssue.targetId) : null;
+      if (!target?.closest(".studio-workspace")) target=null;
       if(target?.id.startsWith("simulation-")) {
         const editor=target.querySelector("details");
         if(editor) editor.open=true;
@@ -726,7 +730,7 @@ export function App() {
     const recoveringUnreadableDraft = Boolean(storageLoadError);
     if ((recoveringUnreadableDraft || draftHasWork) && !window.confirm(recoveringUnreadableDraft ? "A browser-saved draft could not be opened. Start a new blank course and deliberately replace that saved copy? Load a downloaded draft instead if you may need the earlier work." : "Start a new blank course? Your current draft will be replaced. Download it first if you may need this work again.")) return;
     const fresh = createStarterPackage();
-    setEntry(fresh);
+    replaceEntry(fresh);
     setRelease({ ...EMPTY_RELEASE_CHECKLIST });
     setLineage(createDraftLineage());
     setActiveStage(fresh.content.modules[0].id);
@@ -762,7 +766,7 @@ export function App() {
     clone.content.contentReviewed = "";
     clone.content.sources = clone.content.sources.map((source) => ({ ...source, checked: "" }));
     clone.qualityProfile = workshopQualityProfile(clone.content.modules.length, clone.manifest.format === "awareness");
-    setEntry(clone);
+    replaceEntry(clone);
     setRelease({ ...EMPTY_RELEASE_CHECKLIST });
     setLineage(origin);
     setActiveStage(clone.content.modules[0]?.id ?? "");
@@ -788,6 +792,18 @@ export function App() {
   const [help, setHelp] = useState<HelpStart | null>(null);
   const [tools,setTools]=useState<number|null>(null);
   const [editKey,bump]=useState(0);
+  const [revisionKey,refreshFields]=useState(0);
+  const resume=lastField(lineage.draftId,entry);
+  const nextEdit=suggestedIssue(issues,currentStage.id,view);
+  function stepBack(kind:"undo"|"redo"){
+    const saved=history[kind];
+    if (!saved) return;
+    history.move(kind,activeStage);
+    setRelease(retireChecks);
+    setActiveStage(saved.section);
+    refreshFields(i=>i+1);
+    setMessage(kind==="undo"?"Edit undone. Review confirmations are not restored.":"Edit redone. Review confirmations are not restored.");
+  }
   const editCopy=(next:TrainingPackage,id:string)=>{
     setTools(null);
     setEntry(next);
@@ -850,6 +866,9 @@ export function App() {
 
   const renderInstructions = () => (
     <div className="workspace-stack instructions-page">
+      {resume && <button type="button" className="secondary resume-work" aria-label="Resume editing" aria-describedby="resume-location" onClick={()=>navigateIssue(resume)}>
+        Resume editing <span id="resume-location">· {NAV.find(n=>n.id===resume.area)?.label}{resume.title?" · "+resume.title:""}</span>
+      </button>}
       <div className="instruction-hero">
         <div>
           <span className="eyebrow">Start here · Course Workshop {__STUDIO_VERSION__}</span>
@@ -1028,6 +1047,7 @@ npm run verify`}</code></pre>
   const renderStages = () => {
     if (!currentStage) return <div className="empty-panel"><h1>No course section</h1><EmptyButton onClick={addCourseStage}>Add the first course section</EmptyButton></div>;
     const stage = currentStage;
+    const spot=partial??(contentReady?entry:undefined);
     const linkedDiagnostics = entry.content.diagnosticQuestions.filter((item) => item.moduleId === stage.id).length;
     const linkedCards = entry.content.flashcards.filter((item) => item.moduleId === stage.id).length;
     const linkedGlossary = entry.content.glossary.filter((item) => item.moduleId === stage.id).length;
@@ -1058,6 +1078,7 @@ npm run verify`}</code></pre>
           </div>
         </details>
         <StepConnection>The active course section is the shared anchor for Teach, Reinforce, case steps and media. Changing its stable id updates those links together; changing its learner-facing title does not break them.</StepConnection>
+        {!spot && <p>Finish this section’s required content to preview individual lesson parts and activities. Use Outline to find missing items.</p>}
         {entry.content.modules.length > 1 && <div className="trial-row"><button type="button" className="secondary" disabled={!partial} onClick={() => partial && launchPreview(partial, testRun + "-" + lineage.draftId + "-" + stage.id + "-section")}><Eye size={16}/>Try this section</button><small>{partial ? "Opens a separate one-section preview with its own test results." : "Finish course setup and this section’s Teach and Reinforce fields to try it on its own."}</small></div>}
         {reference}
         <div className="stage-linkage-summary" aria-label={`Connections for Section ${stage.number}`}>
@@ -1092,6 +1113,7 @@ npm run verify`}</code></pre>
             {stage.sections.map((section, index) => (
               <section className="lesson-editor" key={stage.id+":"+editKey+":"+index}>
                 <header><strong>{index + 1}</strong><h3>{section.heading || "Untitled lesson part"}</h3>{stage.sections.length > 2 && <button type="button" className="icon-danger" aria-label={`Remove lesson part ${index + 1}`} onClick={() => updateStage(stage.id, (item) => ({ ...item, sections: item.sections.filter((_, sectionIndex) => sectionIndex !== index) }))}><Trash2 size={17} /></button>}</header>
+                <SpotPreview entry={spot} section={stage.id} target={index} label={"lesson part "+(index+1)}/>
                 <OrderActions label={"lesson part "+(index+1)} total={stage.sections.length} index={index} change={step=>{
                   bump(k=>k+1);
                   updateStage(stage.id,s=>({...s,sections:step?moved(s.sections,index,index+step):[...s.sections.slice(0,index+1),structuredClone(section),...s.sections.slice(index+1)]}));
@@ -1143,6 +1165,7 @@ npm run verify`}</code></pre>
           </div>
         </Card></div>
         <div id={`stage-${stage.id}-questions`}><Card title="Knowledge questions" eyebrow={`${stage.questions.length} in this course section`} actions={<EmptyButton onClick={() => updateStage(stage.id, (item) => ({ ...item, questions: [...item.questions, blankQuestion(item.id, nextNumericId(`${item.id}-question`, item.questions.map((question) => question.id)))] }))}>Add question</EmptyButton>}>
+          <SpotPreview entry={spot} section={stage.id} target=".knowledge-check" label="knowledge check"/>
           {stage.questions.map((question, index) => <QuestionEditor key={question.id} question={question} label={`Question ${index + 1}`} operations={<OrderActions label={"question "+(index+1)} total={stage.questions.length} index={index} change={step=>updateStage(stage.id,s=>({...s,questions:step?moved(s.questions,index,index+step):[...s.questions.slice(0,index+1),copyQuestion(question),...s.questions.slice(index+1)]}))}/>} onChange={(next) => updateStageQuestion(stage.id, "questions", index, next)} onRemove={stage.questions.length > 4 ? () => updateStage(stage.id, (item) => ({ ...item, questions: item.questions.filter((_, itemIndex) => itemIndex !== index) })) : undefined} />)}
         </Card></div>
         <Card title="Additional quiz questions" eyebrow="Included in the learner question pool" actions={<EmptyButton onClick={() => updateContent("supplementaryQuestions", [...entry.content.supplementaryQuestions, blankQuestion(stage.id, nextNumericId(stage.id + "-extra", packageForExport(entry).content.practiceQuestions.map(q => q.id)))])}>Add extra question</EmptyButton>}>
@@ -1153,10 +1176,12 @@ npm run verify`}</code></pre>
               onRemove={() => updateContent("supplementaryQuestions", entry.content.supplementaryQuestions.filter(old => old.id !== q.id))} />)}
         </Card>
         <div id={`stage-${stage.id}-scenarios`}><Card title="Decision scenarios" eyebrow={entry.manifest.format==="awareness"?"One applied choice minimum":"Two applied choices are required"}>
+          <SpotPreview entry={spot} section={stage.id} target=".scenario-panel" label="scenarios"/>
           {stage.scenarios.map((scenario, index) => <QuestionEditor key={scenario.id} question={scenario} label={`Scenario ${index + 1}`} scenario onChange={(next) => updateStageQuestion(stage.id, "scenarios", index, next)} />)}
         </Card></div>
         <div id={"simulation-"+stage.id}><DecisionEditor key={stage.id} value={stage.simulation} change={simulation=>updateStage(stage.id,m=>({...m,simulation}))}/></div>
         <Card title="Section assignment" eyebrow="Write, compare, self-check">
+          <SpotPreview entry={spot} section={stage.id} target=".assignment-panel" label="assignment"/>
           <GuidancePanel title="Show a strong assignment pattern">
             <p>Ask the learner to produce something they could genuinely use at work, provide a worked answer that demonstrates the reasoning, and write criteria that can be observed in the response rather than judged by taste.</p>
           </GuidancePanel>
@@ -1360,7 +1385,7 @@ npm run verify`}</code></pre>
         onPage={page => { setHelp(null); navigateTo(page); }}
         onTool={index => { setHelp(null); setTools(index); }}
         onPreview={sample => !!launchPreview(sample, "worked-" + crypto.randomUUID(), true)}/>}
-      {tools!==null&&<WorkshopTools start={tools} draft={{package:entry,release,lineage}} active={currentStage} expected={revision.current}
+      {tools!==null&&<WorkshopTools go={issue=>{setTools(null);navigateIssue(issue);}} start={tools} draft={{package:entry,release,lineage}} active={currentStage} expected={revision.current}
         canWrite={browserReady&&!pendingSave&&!conflict} ready={contentReady} onOpen={openCourse} onEdit={editCopy} onReviewBy={reviewBy=>setLineage({...lineage,reviewBy})} onClose={()=>setTools(null)}/>}
       <aside className="studio-sidebar">
         <div className="studio-brand">
@@ -1396,6 +1421,14 @@ npm run verify`}</code></pre>
             <CircleHelp size={17} aria-hidden="true"/>Help<span> &amp; guidance</span>
           </button>
         </header>
+        {view!=="instructions" && <div className="edit-ribbon">
+          <button type="button" className="secondary" onClick={()=>setTools(8)}>Outline</button>
+          <button type="button" className="secondary" disabled={!history.undo} onClick={()=>stepBack("undo")}>Undo</button>
+          <button type="button" className="secondary" disabled={!history.redo} onClick={()=>stepBack("redo")}>Redo</button>
+          {view!=="review" && <button className="help-link" onClick={()=>nextEdit?navigateIssue(nextEdit):navigateTo("review")}>
+            Next: {nextEdit?.title ?? (releaseReady?"Choose an export":"Preview and review")}
+          </button>}
+        </div>}
         {conflict && <div className="notice notice-critical recovery-banner" role="alert">
           <span>Another tab saved a newer draft. Autosave here is paused to protect both copies. Save/share this copy before reopening the latest one.</span>
           <button type="button" className="secondary" onClick={downloadPortableDraft}>Download this copy</button>
@@ -1403,7 +1436,9 @@ npm run verify`}</code></pre>
         </div>}
         {storageLoadError && unreadable != null && <button type="button" className="secondary" onClick={() => download("workshop-recovery.json", typeof unreadable === "string" ? unreadable : JSON.stringify(unreadable), "application/json")}>Download original for recovery</button>}
         {message && <div className={`notice ${storageLoadError && message === storageLoadError ? "notice-critical" : ""}`} role={storageLoadError && message === storageLoadError ? "alert" : "status"}><CircleHelp size={18} /><span>{message}</span><button type="button" aria-label="Dismiss message" onClick={() => setMessage("")}>×</button></div>}
-        <div className="studio-workspace" key={lineage.draftId + view}>{!["instructions","stages","supports"].includes(view) && reference}{view === "instructions" ? renderInstructions() : view === "setup" ? renderSetup() : view === "stages" ? renderStages() : view === "supports" ? renderSupports() : view === "advanced" ? <AdvancedEditor entry={entry} setEntry={setEntry} /> : view === "media" ? <MediaEditor entry={entry} setEntry={setEntry} setMessage={setMessage} /> : renderReview()}</div>
+        <div className="studio-workspace" key={lineage.draftId + view + revisionKey}
+          onFocusCapture={e=>rememberField(lineage.draftId,view,activeStage,e.target)}
+          onChangeCapture={e=>rememberField(lineage.draftId,view,activeStage,e.target as HTMLElement)}>{!["instructions","stages","supports"].includes(view) && reference}{view === "instructions" ? renderInstructions() : view === "setup" ? renderSetup() : view === "stages" ? renderStages() : view === "supports" ? renderSupports() : view === "advanced" ? <AdvancedEditor entry={entry} setEntry={setEntry} /> : view === "media" ? <MediaEditor entry={entry} setEntry={setEntry} setMessage={setMessage} /> : renderReview()}</div>
         <footer className="step-footer">
           <button type="button" className="secondary" disabled={currentIndex === 0} onClick={() => navigateTo(NAV[currentIndex - 1]?.id ?? "instructions")}><ChevronLeft size={17} />Previous</button>
           <span>{viewIssues ? `${viewIssues} content blocker${viewIssues === 1 ? "" : "s"} in this step · ${counts.errors} across the course` : counts.errors ? `No content blockers in this step · ${counts.errors} across the course` : view === "review" && !releaseReady ? "Content is clear. Complete the release record here to unlock final outputs." : "No content blockers in this step"}</span>

@@ -70,7 +70,7 @@ try {
   await find.fill("course tools");
   const tools = panel.locator("summary").filter({hasText:/^Course tools$/});
   if (!(await tools.locator("..").evaluate(el => el.open))) await tools.click();
-  check(await panel.locator("details").filter({has: p.locator("summary", {hasText:/^Course tools$/})}).locator(".help-link").count() === 8, "All course tools are linked");
+  check(await panel.locator("details").filter({has: p.locator("summary", {hasText:/^Course tools$/})}).locator(".help-link").count() === 11, "All course tools are linked");
   await btn(panel, "Compare").click();
   await p.locator(".workshop-tools h3").filter({ hasText:"Compare" }).waitFor();
   await p.locator(".wt-hint summary").click();

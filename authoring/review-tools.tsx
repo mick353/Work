@@ -1,11 +1,12 @@
-import {useState} from "react";
+import {saveReview,type ShelfItem} from "./storage";
+import {useState,useEffect} from "react";
 import type {TrainingPackage} from "../src/package-model";
 import {download} from "./downloads";
 import {packageForExport} from "./draft";
 
 type Change={field:string;before:string;after:string};
 const display=(x:unknown)=>x===undefined?"Not present":typeof x==="string" && x.startsWith("data:image/")?"Embedded image ("+x.length+" characters)":typeof x==="object"?JSON.stringify(x,(_,v)=>typeof v==="string" && v.startsWith("data:image/")?"[image]":v).slice(0,400):String(x);
-export function changes(left:TrainingPackage,right:TrainingPackage) {
+export function changes(left:unknown,right:unknown) {
   const rows:Change[]=[];
   function walk(a:unknown,b:unknown,path:string) {
     if(a===b) return;
@@ -22,9 +23,28 @@ export function changes(left:TrainingPackage,right:TrainingPackage) {
 }
 export function Compare({left,right}:{left:TrainingPackage;right:TrainingPackage}){
   const rows=changes(left,right);
+  const old=left.content.modules,now=right.content.modules;
+  const sectionNotes=now.flatMap(m=>{
+    const before=old.find(o=>o.id===m.id);
+    if(!before)return ["Added: "+m.title];
+    const notes=before.number===m.number?[]:["Moved: "+m.title+" ("+before.number+" → "+m.number+")"];
+    const fields=changes({...before,number:m.number},m).map(r=>r.field.split(" / ")[1]);
+    if(fields.length)notes.push("Edited: "+m.title+" — "+[...new Set(fields)].join(", "));
+    return notes;
+  });
+  const areas=new Set(rows.filter(r=>!/^Course \/ content \/ modules\b/.test(r.field))
+    .map(r=>(r.field.startsWith("Course / content / ")?r.field.split(" / ")[2]:r.field.split(" / ")[1]).replace(/([A-Z])/g," $1").toLowerCase()));
+  const summary=[
+    left.manifest.title+" v"+left.manifest.version+" → "+right.manifest.title+" v"+right.manifest.version,
+    ...sectionNotes,...old.filter(o=>!now.some(m=>m.id===o.id)).map(o=>"Removed: "+o.title),
+    ...Array.from(areas,a=>"Changed: "+a),
+  ].join("\n");
   const [count,show]=useState(30);
   return <>
     <p>Selected: {left.manifest.title} → open draft: {right.manifest.title}. Comparing content by position. Reordering items can produce several differences. Declarations and history are separate.</p>
+    {!!rows.length&&<details><summary>Change summary</summary><p style={{whiteSpace:"pre-wrap"}}>{summary}</p>
+      <button className="secondary" onClick={()=>download(right.manifest.id+"-changes-"+Date.now()+".txt",summary,"text/plain;charset=utf-8")}>Download change summary</button>
+    </details>}
     <strong>{rows.length} changed fields</strong>
     {rows.slice(0,count).map(r=><article key={r.field}><strong>{r.field}</strong><p>Selected: {r.before}</p><p>Current: {r.after}</p></article>)}
     {rows.length>count&&<button className="secondary" onClick={()=>show(count+30)}>Show more differences</button>}
@@ -118,13 +138,46 @@ async function sendSheet(entry:TrainingPackage,facilitate:boolean){
   download((facilitate?"facilitator-":"review-")+hash.slice(0,10)+".html",page+"</main></html>","text/html;charset=utf-8");
 }
 
-export function ReviewCopy({entry}:{entry:TrainingPackage}){
+type ReviewProps={
+  entry:TrainingPackage; expected:string; canWrite:boolean; rows:ShelfItem[];
+  refresh:()=>Promise<void>; run:(fn:()=>Promise<void>)=>Promise<void>;
+};
+function ReviewItem({row,digest,props}:{row:ShelfItem;digest:string;props:ReviewProps}){
+  const original=row.reviewLog!;
+  const [items,edit]=useState(original.items);
+  const dirty=JSON.stringify(items)!==JSON.stringify(original.items);
+  const update=(i:number,patch:Partial<typeof items[number]>)=>edit(items.map((item,k)=>i===k?{...item,...patch}:item));
+  return <details>
+    <summary>{original.reviewer} · {items.filter(i=>!i.resolved).length} open · {digest===original.digest?"Matches this draft":"Other revision"} · {new Date(row.at).toLocaleDateString("en-AU")}</summary>
+    {items.map((item,i)=>{
+      const now=props.entry.content.modules.find(m=>m.id===item.section);
+      return <article key={item.section}>
+        <strong>Reviewed: {item.title}</strong><p>{item.text}</p>
+        <p>{now?"Now: "+now.number+". "+now.title:"Section removed from current draft"}</p>
+        <label>Response<textarea rows={2} value={item.response} onChange={e=>update(i,{response:e.target.value})}/></label>
+        <label className="tool-tick"><input type="checkbox" checked={item.resolved} onChange={e=>update(i,{resolved:e.target.checked})}/>Resolved</label>
+      </article>;
+    })}
+    <button className="secondary" disabled={!props.canWrite||!dirty} onClick={()=>props.run(async()=>{
+      await saveReview(props.expected,{...original,items},row);
+      await props.refresh();
+    })}>Save responses</button>
+    <span role="status">{dirty?" Save before leaving this tool.":" Responses up to date."}</span>
+    <button className="secondary" onClick={()=>download("review-"+Date.now()+".txt",[original.reviewer,row.name+" v"+row.version,row.at,...items.map(i=>[i.title,i.text,i.resolved?"Resolved":"Open",i.response].join("\n"))].join("\n\n"),"text/plain;charset=utf-8")}>Download review notes</button>
+  </details>;
+}
+
+export function ReviewCopy(props:ReviewProps){
+  const {entry,expected,rows,run,refresh,canWrite}=props;
+  const [digest,mark]=useState("");
+  useEffect(()=>{let active=true;void fingerprint(entry).then(d=>{if(active)mark(d);}).catch(()=>{});return ()=>{active=false;};},[entry]);
   const [result,set]=useState<{reviewer:string,comments:string[],digest:string,source:TrainingPackage}>();
   const [error,fail]=useState("");
   async function load(file:File){
     try {
+      if(file.size>1000000)throw Error("Select a comments file under 1 MB.");
       const data=JSON.parse(await file.text());
-      if(typeof data?.reviewer!=="string" || !Array.isArray(data.comments) || data.comments.some((v:unknown)=>typeof v!=="string")||
+      if(typeof data?.reviewer!=="string" || !data.reviewer.trim() || !Array.isArray(data.comments) || !data.comments.some((x:unknown)=>typeof x==="string"&&x.trim()) || data.comments.some((v:unknown)=>typeof v!=="string")||
         data.comments.length!==entry.content.modules.length||data.digest!==await fingerprint(entry)) throw Error("Comments do not match the current course. Compare with the reviewed checkpoint.");
       set({...data,source:entry});fail("");
     }catch(e){set(undefined);fail(e instanceof Error?e.message:String(e));}
@@ -136,7 +189,17 @@ export function ReviewCopy({entry}:{entry:TrainingPackage}){
     {error&&<p role="alert">{error}</p>}
     {result?.source===entry && <><strong>Comments from {result.reviewer}</strong>
       {result.comments.map((comment,i)=>comment&&<article key={i}><strong>{i+1}. {entry.content.modules[i].title}</strong><p>{comment}</p></article>)}
-      <p>Read-only. Retain the comments file separately before closing.</p></>}
+      <button className="primary" disabled={!canWrite} onClick={()=>run(async()=>{
+        await saveReview(expected,{reviewer:result.reviewer,digest:result.digest,items:result.comments.flatMap((text,i)=>{
+          const m=entry.content.modules[i];
+          return text.trim()?[{section:m.id,title:m.number+". "+m.title,text,resolved:false,response:""}]:[];
+        })});
+        set(undefined);await refresh();
+      })}>Save to review list</button>
+      {!canWrite&&<p>Wait for a successful local save to keep a review.</p>}</>}
+    <h3>Review list</h3>
+    <p>Saving keeps a checkpoint and comments in this browser only. Removing the checkpoint removes its notes. Keep the returned file separately. Download your responses for handover.</p>
+    {rows.map(row=><ReviewItem key={row.key} row={row} digest={digest} props={props}/>)}
   </>;
 }
 

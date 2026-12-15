@@ -1883,6 +1883,15 @@ p { color: var(--muted); line-height: 1.65; }
 .record-summary dt { color: var(--muted); font-size: 12px; font-weight: 650; letter-spacing: 0.04em; text-transform: uppercase; }
 .record-summary dd { margin: 4px 0 0; color: var(--ink); font-size: 19px; font-weight: 650; font-variant-numeric: tabular-nums; }
 
+@media screen {
+  .record-viewport {max-width:100%;overflow-x:auto}
+  .record-viewport caption {width:min(100%,calc(100vw - 6rem))}
+  .record-table {min-width:38rem}
+}
+@media screen and (max-width:640px) {
+  .record-sheet {padding:1rem;overflow-wrap:anywhere}
+  .record-summary {gap:1rem;grid-template-columns:repeat(2,minmax(0,1fr))}
+}
 .record-table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
 .record-table caption { max-width: var(--measure); margin-bottom: 12px; color: var(--muted); font-size: 12.5px; line-height: 1.55; text-align: left; }
 .record-table th, .record-table td { padding: 9px 10px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
@@ -2545,3 +2554,22 @@ p { color: var(--muted); line-height: 1.65; }
 .decision-lab .secondary {display:block;margin:1rem 0;line-height:1.5}
 .lesson-section mark {background:#fee69a;color:#232620}
 @media print{.personal,.confidence{display:none!important}}
+.diagnostic-slot[hidden] {display:none!important}
+.study-controls,.study-controls label {display:flex;gap:.65rem;align-items:center;flex-wrap:wrap;min-width:0}
+.study-controls {gap:1rem;margin:1rem 0}
+.study-controls label,.study-controls input,.study-controls select {max-width:100%;min-height:2.5rem;color:inherit;font:inherit}
+.study-controls input:not([type=checkbox]),.study-controls select {min-width:0;background:var(--surface);border:1px solid currentColor;border-radius:.45rem;padding:.4rem}
+.study-controls input[type=checkbox] {width:1.15rem;min-height:auto;height:1.15rem;accent-color:var(--brand)}
+.study-extra {border:1px solid var(--line);border-radius:.8rem;padding:.9rem 1.3rem;margin-block:1rem;min-width:0}
+.study-extra summary {cursor:pointer;font-weight:700;padding:.5rem 0;color:var(--brand)}
+.pack-text {white-space:pre-wrap;font:inherit;overflow:auto;max-height:18rem;overflow-wrap:anywhere}
+.settings-block>div {min-width:0}
+.path-copy .map-detail {font-size:.94rem;margin:.6rem 0}
+.knowledge-check,.scenario-panel,.assignment-panel {scroll-margin-top:calc(var(--app-header-height) + 1rem)}
+@media screen {
+  html[data-lesson-size=large] :is(.lesson-section,.guide-lesson) :is(p,ul,ol,li,td,th),html[data-lesson-size=large] .reading-sample {font-size:1.25rem}
+  html[data-lesson-size=extra] :is(.lesson-section,.guide-lesson) :is(p,ul,ol,li,td,th),html[data-lesson-size=extra] .reading-sample {font-size:1.46rem}
+  html[data-spaced=true] :is(.lesson-section,.guide-lesson) :is(p,ul,ol,li,td,th),html[data-spaced=true] .reading-sample {line-height:2}
+  html[data-measure=narrow] :is(.lesson-section,.guide-lesson) :is(p,ul,ol),html[data-measure=narrow] .reading-sample {max-width:48ch}
+  html[data-measure=wide] :is(.lesson-section,.guide-lesson) :is(p,ul,ol),html[data-measure=wide] .reading-sample {max-width:86ch}
+}

@@ -17,7 +17,8 @@ import {
   toolkitTemplates,
 } from "./content";
 import { previewKey, STORAGE_PREFIX } from "./lib";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {initialiseReading} from "./study-tools";
+import { useCallback, useLayoutEffect, useEffect, useMemo, useRef, useState } from "react";
 import {
   Brain,
   BookA,
@@ -302,6 +303,7 @@ function CurriculumVersionDialog({
 }
 
 export default function App() {
+  useLayoutEffect(initialiseReading,[]);
   /*
    * The active package is resolved BEFORE any other stored state, because
    * storageKey() namespaces every other key by it. Reading progress first

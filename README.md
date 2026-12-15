@@ -44,9 +44,9 @@ If you are an AI agent picking this up cold: read AUTHORING.md end to end before
 - Draft v2 migration, exact-content release binding, HTTPS/media hardening, per-course quality profiles, versioned release archives and learner curriculum-version choices are implemented. The remaining external evidence is recorded in [ROADMAP.md](ROADMAP.md).
 - The learner site and generated learner packages use the June 2026 DEWR palette, typography and approved inline logo treatments by default.
 
-**For trainers:** [Course tools](COURSE-WORKSHOP.md#course-tools) keeps local drafts, checkpoints, content reuse, comparison, worksheets, guided starters, teaching checks, device preview and facilitator materials together. Each published export is still one course.
+**For trainers:** [Course tools](COURSE-WORKSHOP.md#course-tools) keeps local drafts, checkpoints, content reuse, comparison, worksheets, guided starters, teaching checks, device preview and facilitator materials together. Use the outline to reorganise sections, preview an activity in place, import spreadsheet rows, or track comments against a checkpoint. Each published export is still one course.
 
-**For learners:** Try an [optional decision simulation](BRANCHING-DECISION-PRACTICE.md) in Product Management Section 2 or Closure Reports Section 4. Use **Notes & glossary** in a lesson, then **Results → My notebook & portfolio**. Focused practice rehearses gaps without changing marks. If a course update prompts you, **Keep my saved work** retains your progress.
+**For learners:** Try an [optional decision simulation](BRANCHING-DECISION-PRACTICE.md) in Product Management Section 2 or Closure Reports Section 4. Use **Notes & glossary** in a lesson, then **Results → My notebook & portfolio**. Focused practice rehearses gaps without changing marks. Filter **Course map** to unfinished sections or try one diagnostic question at a time. In **Settings**, adjust lesson size, spacing and line length. In **Results**, make a revision pack from missed questions or download an optional calendar event. Personal notes are excluded from the pack unless you select them. If a course update prompts you, **Keep my saved work** retains your progress.
 
 ## Use it
 
@@ -121,6 +121,7 @@ npm run dev        # rebuild on change
 npm run typecheck  # tsc --noEmit
 npm run qa         # combined-site browser verification
 npm run qa:exports # build and verify every isolated course export
+npm run qa:flow      # editing, handover, preview and personal study workflows
 npm run qa:help      # offline trainer guidance and worked example round-trip
 npm run qa:authoring # browser and generated-output verification for Course Workshop
 npm run qa:release # package install/host, tamper and nested-cache checks
@@ -193,6 +194,11 @@ authoring/              Separate Course Workshop React source
   assets/               Workshop icon masters and generated device sizes
   manifest.webmanifest  Route-scoped Workshop install metadata
   Help.tsx             Contextual guide, search and draft-specific release help
+  editing.ts           Session edit history, draft position and next check
+  EditingTools.tsx     Section outline and selected text changes
+  BulkImport.tsx       Validated spreadsheet preview and import
+  SlideBrowser.tsx     Search, citations and group assignment
+  SpotPreview.tsx      In-place learner previews
   help-content.ts      Screen examples, topics and Course tools guidance
   worked-example.ts    Fictional short course, separate from the catalogue
   AdvancedEditor.tsx   Cases, toolkit, capstone, guide, differences, exemplars
@@ -252,6 +258,7 @@ src/
   views-learn.tsx      Dashboard, learning path, section view, diagnostic
   views-practice.tsx   Spaced review, mixed practice
   views-apply.tsx      Toolkit, capstone, worked cases, glossary, field guide
+  study-tools.tsx      Lesson preferences, revision pack and calendar download
   views-results.tsx    Results charts, record of completion
   views-guide.tsx      The full printable guide
   views-deck.tsx       The source deck browser

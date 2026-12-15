@@ -241,7 +241,7 @@ export function onStorageStatusChange(listener: (status: StorageStatus) => void)
  * sidebar collapse state. Re-randomising someone's option order because they
  * opened a different course would be pointless churn.
  */
-const GLOBAL_KEYS = new Set(["theme", "salt", "nav-collapsed-v2", "active-package"]);
+const GLOBAL_KEYS = new Set(["theme", "salt", "nav-collapsed-v2", "active-package", "reading-style"]);
 const CONTENT_VERSION_KEY = "content-version";
 
 export type CurriculumVersionDecision = {

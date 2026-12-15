@@ -8,13 +8,17 @@ import {calendarDate} from "./integrity";
 import {Coach, Compare, ReviewCopy, Facilitator} from "./review-tools";
 
 import {toolHelp} from "./help-content";
+import {Outline, FindReplace} from "./EditingTools";
+import {BulkImport} from "./BulkImport";
+import type {AuthoringIssue} from "./quality";
 const tabs=toolHelp.map(([name])=>name);
 type Props={
+  go:(issue:AuthoringIssue)=>void;
   draft:LoadedDraft; active:Module; expected:string; canWrite:boolean; ready:boolean;
   start:number; onClose:()=>void; onOpen:(d:LoadedDraft)=>Promise<void>;
   onEdit:(entry:TrainingPackage,id:string)=>void;onReviewBy:(date:string)=>void;
 };
-export function WorkshopTools({draft,active,expected,canWrite,ready,start,onClose,onOpen,onEdit,onReviewBy}:Props){
+export function WorkshopTools({go,draft,active,expected,canWrite,ready,start,onClose,onOpen,onEdit,onReviewBy}:Props){
   const [tab,select]=useState(start);
   const [rows,setRows]=useState<ShelfItem[]>([]);
   const [note,setNote]=useState("");
@@ -64,7 +68,7 @@ export function WorkshopTools({draft,active,expected,canWrite,ready,start,onClos
     <button className="secondary" onClick={()=>run(async()=>download("checkpoint-"+item.at.replace(/[^0-9]/g,"")+".json",JSON.stringify(await openShelf(item)),"application/json"))}>Download</button>
     <button className="secondary" onClick={()=>run(async()=>{const d=await readDraft(await openShelf(item));change(3);setOther(d.package);})}>Compare</button>
     {!(item.kind==="course" && item.id===id) && <button className="secondary" disabled={!canWrite}
-      onClick={()=>run(async()=>{if(confirm("Remove just this local copy of “"+item.name+"”? Download it first. This cannot be undone.")){await forget(expected,item);await refresh();}})}>Remove</button>}
+      onClick={()=>run(async()=>{if(confirm("Remove just this local copy of “"+item.name+"”? "+(item.reviewLog?"Its saved comments and responses will also be removed. ":"")+"Download it first. This cannot be undone.")){await forget(expected,item);await refresh();}})}>Remove</button>}
   </div>;
   const section=other?.content.modules[index];
   const earlier=rows.filter(r=>r.kind!=="course").sort((a,b)=>Number(b.id===id)-Number(a.id===id));
@@ -133,7 +137,7 @@ export function WorkshopTools({draft,active,expected,canWrite,ready,start,onClos
         </>}
       </>}
       {tab===3 && <>{selectOther}{other && <Compare left={packageForExport(other)} right={packageForExport(entry)}/>}</>}
-      {tab===4 && <ReviewCopy entry={entry}/>}
+      {tab===4 && <ReviewCopy entry={entry} rows={rows.filter(r=>r.id===id && r.reviewLog)} expected={expected} canWrite={canWrite} refresh={refresh} run={run}/>}
       {tab===5 && <Coach entry={entry}/>}
       {tab===6 && (ready?<><p>Test the learner view at a chosen width. Increase the text size and use Tab to check controls. This is a simulation; also test real devices and assistive technology.</p>
         <div className="wt-fields"><label>Preview width<select value={width} onChange={e=>size(+e.target.value)}>{[320,390,768,1024,1440].map(w=><option key={w} value={w}>{w} px</option>)}</select></label>
@@ -143,6 +147,9 @@ export function WorkshopTools({draft,active,expected,canWrite,ready,start,onClos
         </div>
       </>:<p>Resolve blocking content issues in Review &amp; export first. To try a finished section on its own, use Teach.</p>)}
       {tab===7 && <Facilitator entry={entry}/>}
+      {tab===8 && <Outline entry={entry} activeId={active.id} onEdit={onEdit} go={go}/>}
+      {tab===9 && <FindReplace entry={entry} activeId={active.id} onEdit={onEdit}/>}
+      {tab===10 && <BulkImport entry={entry} activeId={active.id} onEdit={onEdit}/>}
     </fieldset>
   </dialog>;
 }

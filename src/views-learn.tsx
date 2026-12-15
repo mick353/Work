@@ -344,6 +344,17 @@ export function Dashboard({
 }
 
 export function LearningPath({ progress, navigate }: { progress: ProgressMap; navigate: Navigate }) {
+  const [remaining,filter]=useState(false);
+  const [compact,reduce]=useState(false);
+  const visible=modules.filter(m=>!remaining||!masteryState(progress[m.id],m.scenarios.length).mastered);
+  function resume(id:string,selector:string){
+    navigate(("module:"+id) as View);
+    requestAnimationFrame(()=>requestAnimationFrame(()=>{
+      const zone=document.querySelector<HTMLElement>(selector);
+      if(!zone)return;
+      zone.tabIndex=-1;zone.focus({preventScroll:true});zone.scrollIntoView({block:"start"});
+    }));
+  }
   return (
     <div className="page">
       <PageIntro
@@ -354,8 +365,13 @@ export function LearningPath({ progress, navigate }: { progress: ProgressMap; na
       <p className="path-total">
         {estimateHours(totalMinutes).replace("about", "About")} across {modules.length} course {pluralize(modules.length, "section")}. Each section includes learning, a knowledge check and applied scenarios.
       </p>
+      <div className="study-controls no-print">
+        <label><input type="checkbox" checked={remaining} onChange={e=>filter(e.target.checked)}/>Still to master</label>
+        <label><input type="checkbox" checked={compact} onChange={e=>reduce(e.target.checked)}/>Compact view</label>
+        <span role="status">{visible.length?visible.length+" of "+modules.length+" shown":"All sections mastered."}</span>
+      </div>
       <div className="path-list">
-        {modules.map((module) => {
+        {visible.map((module) => {
           const item = progress[module.id] ?? emptyModuleProgress();
           const state = masteryState(item, module.scenarios.length);
           return (
@@ -373,12 +389,16 @@ export function LearningPath({ progress, navigate }: { progress: ProgressMap; na
                   <span className="visually-hidden">Section {module.number}: </span>
                   {module.title}
                 </h2>
-                <p>{module.subtitle}</p>
-                <ul className="mini-progress">
+                {!compact&&<p>{module.subtitle}</p>}
+                {!compact&&<ul className="mini-progress">
                   <li className={state.learn ? "done" : ""}>Learn{state.learn && <span className="visually-hidden"> — complete</span>}</li>
                   <li className={state.recall ? "done" : ""}>Recall{state.recall && <span className="visually-hidden"> — complete</span>}</li>
                   <li className={state.apply ? "done" : ""}>Apply{state.apply && <span className="visually-hidden"> — complete</span>}</li>
-                </ul>
+                </ul>}
+                <p className="map-detail">{item.attempts?"Best check: "+item.quizScore+"%":"Check not taken"} · {item.scenariosCorrect.length}/{module.scenarios.length} scenarios correct</p>
+                {!state.mastered && state.learn && <button className="text-button" onClick={()=>resume(module.id,state.recall?".scenario-panel":".knowledge-check")}>
+                  {state.recall?"Finish scenarios":item.attempts?"Retry check · aim for "+MASTERY_QUIZ_THRESHOLD+"%":"Take knowledge check"}
+                </button>}
               </div>
               <button className="secondary" onClick={() => navigate(`module:${module.id}`)}>
                 {state.mastered ? "Revisit" : "Open section"}
@@ -1105,10 +1125,22 @@ export function Diagnostic({
   const [chased, setChased] = useState(false);
   const [resurfacedCards, setResurfacedCards] = useState(0);
 
+  const [paged,pageMode]=useState(false);
+  const [page,setPage]=useState(0);
+  function showPage(index:number){
+    setPage(index);
+    requestAnimationFrame(()=>{
+      const el=document.getElementById("diagnostic-q"+(index+1));
+      el?.scrollIntoView({behavior:scrollBehavior(),block:"center"});
+      (el?.querySelector<HTMLElement>("input:checked, button[aria-pressed=true]") ??
+        el?.querySelector<HTMLElement>("input, button"))?.focus({preventScroll:true});
+    });
+  }
   const submit = () => {
     const firstGap = questions.findIndex((question) => answers[question.id] === undefined);
     if (firstGap !== -1) {
       setChased(true);
+      if(paged)return showPage(firstGap);
       const slot = document.getElementById(`diagnostic-q${firstGap + 1}`);
       slot?.scrollIntoView({ behavior: scrollBehavior(), block: "center" });
       // Move focus as well as the viewport, so this works for a keyboard or
@@ -1131,6 +1163,7 @@ export function Diagnostic({
     setAnswers({});
     setComplete(false);
     setChased(false);
+    setPage(0);
     setSeed((value) => value + 1);
   };
 
@@ -1143,9 +1176,14 @@ export function Diagnostic({
       />
       {!complete ? (
         <section className="knowledge-check diagnostic-list">
+          {questions.length>1&&<label className="study-controls"><input type="checkbox" checked={paged} onChange={e=>{
+            pageMode(e.target.checked);
+            if(e.target.checked)setPage(Math.max(0,questions.findIndex(q=>answers[q.id]===undefined)));
+          }}/>One question at a time</label>}
           {questions.map((question, index) => (
             <div
               key={question.id}
+              hidden={paged&&index!==page}
               id={`diagnostic-q${index + 1}`}
               className={`diagnostic-slot ${chased && answers[question.id] === undefined ? "unanswered" : ""}`}
             >
@@ -1172,6 +1210,10 @@ export function Diagnostic({
             you to the first gap and marks the rest, which is what you actually
             wanted the button to tell you.
           */}
+          {paged&&<div className="study-controls">
+            <button className="secondary" disabled={!page} onClick={()=>showPage(page-1)}>Previous question</button>
+            <button className="secondary" disabled={page===questions.length-1} onClick={()=>showPage(page+1)}>Next question</button>
+          </div>}
           <div className="diagnostic-submit">
             <button className="primary" onClick={submit}>
               Show recommendation
@@ -1181,7 +1223,7 @@ export function Diagnostic({
               {answered === questions.length
                 ? `All ${questions.length} answered.`
                 : `${answered} of ${questions.length} answered${
-                    chased ? ` — ${questions.length - answered} still to go, highlighted above.` : "."
+                    chased ? ` — ${questions.length - answered} still to go${paged?".":", highlighted above."}` : "."
                   }`}
             </p>
           </div>

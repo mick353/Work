@@ -24,7 +24,7 @@ export type Series = {
 
 function DataTable({ caption, head, rows }: { caption: string; head: string[]; rows: string[][] }) {
   return (
-    <table className="visually-hidden">
+    <div className="visually-hidden"><table>
       <caption>{caption}</caption>
       <thead>
         <tr>
@@ -45,7 +45,7 @@ function DataTable({ caption, head, rows }: { caption: string; head: string[]; r
           </tr>
         ))}
       </tbody>
-    </table>
+    </table></div>
   );
 }
 

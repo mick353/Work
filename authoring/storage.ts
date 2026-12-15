@@ -97,7 +97,7 @@ export async function clearBrowserDraft(): Promise<void> {
 const LIST = "library:v1";
 export type ShelfItem = {
   key:string; id:string; name:string; version:string; revision:number; at:string;
-  kind:"course"|"automatic"|"checkpoint"; note:string; review?:string;
+  kind:"course"|"automatic"|"checkpoint"; note:string; review?:string; reviewLog?:ReviewLog;
 };
 function describe(d:AuthoringDraft, kind:ShelfItem["kind"], note:string): ShelfItem {
   const id = d.lineage.draftId;
@@ -148,6 +148,28 @@ export function checkpoint(expected:string,note:string){
     const item=describe(current,"checkpoint",note);
     store.put(current,item.key);
     return [item,...list];
+  });
+}
+export type ReviewLog={
+  digest:string; reviewer:string;
+  items:{section:string;title:string;text:string;resolved:boolean;response:string}[];
+};
+export function saveReview(expected:string,reviewLog:ReviewLog,previous?:ShelfItem){
+  return changeShelf(expected,(store,list,current)=>{
+    if(!current?.lineage)throw Error("Save this course before adding feedback.");
+    if(previous){
+      const row=list.find(r=>r.key===previous.key && r.id===current.lineage.draftId);
+      if(!row || JSON.stringify(row.reviewLog)!==JSON.stringify(previous.reviewLog))
+        throw Error("This review changed. Reopen Course tools before saving.");
+      return list.map(r=>r===row?{...row,reviewLog}:r);
+    }
+    if(list.some(r=>r.id===current.lineage.draftId && r.reviewLog?.digest===reviewLog.digest &&
+        r.reviewLog.reviewer===reviewLog.reviewer &&
+        JSON.stringify(r.reviewLog.items.map(i=>[i.section,i.text]))===JSON.stringify(reviewLog.items.map(i=>[i.section,i.text]))))
+      throw Error("These comments are already on your review list.");
+    const row=describe(current,"checkpoint","Review · "+reviewLog.reviewer);
+    store.put(current,row.key);
+    return [{...row,reviewLog},...list];
   });
 }
 export function forget(expected:string,item:ShelfItem) {

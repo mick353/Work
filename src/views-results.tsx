@@ -1,3 +1,4 @@
+import {StudyTools} from "./study-tools";
 import {Portfolio} from "./journal";
 import {FocusPractice} from "./focus-practice";
 import { CONTENT_REVIEWED, supplementaryQuestions, diagnosticQuestions, flashcards, manifest, modules, practiceQuestions } from "./content";
@@ -256,6 +257,7 @@ export function Results({
 
       <Portfolio capstone={capstone} progress={progress} navigate={navigate}/>
       <FocusPractice stats={itemStats} progress={progress} salt={salt}/>
+      <StudyTools stats={itemStats} reviews={reviews}/>
       {nothingYet ? (
         <EmptyState
           illustration={<IllusEmptyResults />}
@@ -453,7 +455,7 @@ export function Results({
                 </div>
                 <div>
                   <dt>Practice accuracy</dt>
-                  <dd>{lifetimeAccuracy || "—"}{lifetimeAccuracy ? "%" : ""}</dd>
+                  <dd>{lifetimeTotal ? lifetimeAccuracy+"%" : "—"}</dd>
                 </div>
                 <div>
                   <dt>Study days recorded</dt>
@@ -469,6 +471,7 @@ export function Results({
                 </div>
               </dl>
 
+              <div className="record-viewport" tabIndex={0} role="region" aria-label="Section outcomes. Scroll across for all columns.">
               <table className="record-table">
                 <caption>Per-section outcome. Demonstration requires {MASTERY_QUIZ_THRESHOLD}% on the knowledge check and {modules.every(m=>m.scenarios.length===2)?"both decision scenarios":"all required decisions"} correct. Reading and reflection are a separate personal study record.</caption>
                 <thead>
@@ -485,7 +488,7 @@ export function Results({
                   {record.rows.map((row) => (
                     <tr key={row.number}>
                       <th scope="row">{row.number}. {row.title}</th>
-                      <td>{row.score ? `${row.score}%` : "—"}</td>
+                      <td>{row.attempts || row.score ? `${row.score}%` : "—"}</td>
                       <td>{row.attempts || "—"}</td>
                       <td>{row.scenarios}</td>
                       <td>{row.on}</td>
@@ -494,6 +497,7 @@ export function Results({
                   ))}
                 </tbody>
               </table>
+              </div>
 
               {record.diagnostic && (
                 <p className="record-note">

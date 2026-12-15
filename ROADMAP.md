@@ -52,6 +52,8 @@ The learner-facing product does not change. Course Workshop embeds the existing 
 
 **Course tools and personal learning.** Implemented: local drafts with recovery points, five guided starters, section and question reuse, comparison, returnable review worksheets, review reminders, advisory teaching checks, facilitator materials and device preview. Learners have lesson-part resume, bookmarks, highlights, glossary assistance, notes, a workplace plan, portfolio export, optional confidence and focused rehearsal. [Branching decisions](BRANCHING-DECISION-PRACTICE.md) are optional, unscored and trainer-editable. Details: [Course tools](COURSE-WORKSHOP.md#course-tools).
 
+**Editing and study workflow.** Trainers can resume a field, follow the next check, undo a batch, reorder the outline, replace selected text, import spreadsheets, assign slides, preview specific activities, track reviewer comments and download change summaries. The existing course map has a compact view and unfinished filter. Learners can step through the diagnostic one question at a time, adjust lesson text, prepare a revision pack and download an optional calendar event. None of these require extra course fields, recalculate marks or impose a schedule.
+
 **Not connected.** An LMS adapter needs an identified target, completion contract and test environment. Departmental AI requires the separate [Copilot approval process](COPILOT-INTEGRATION-PROPOSAL.md). Nothing in these tools sends course or learner content to those services.
 
 **External evidence still required before calling the authoring product organisationally production-ready:**
@@ -91,10 +93,7 @@ If registration is ever needed, prefer email one-time codes or magic links over 
 ## Smaller things, unscheduled
 
 - **Manual light-theme review.** Automated contrast and accessibility checks exercise all course section pages in both themes; human/device review remains part of the external testing above.
-- **Capability map.** A compact, navigable section-progress view could supplement—not replace—the calm next-action workflow. It must not become a second navigation system or use colour as the only mastery cue.
 - **Command palette.** Combining search, navigation and common keyboard actions may improve expert navigation, but requires a correctly labelled dialog, focus management and mobile restraint.
-- **Calendar export.** A local `.ics` download for scheduled review sessions could help returning learners without accounts, sync or a backend. It must remain optional and never imply a required completion timetable.
 - **Two-column treatment** for the field guide, glossary and toolkit on wide screens — flagged, not done.
-- **Diagnostic presentation.** The current all-at-once diagnostic works and is accessible to automated checks, but a paged or one-question-at-a-time mode may reduce mobile and cognitive load.
 - **Catalogue decision information.** Course cards currently emphasise volume. Audience, prerequisite, difficulty, outcome, owner and currency would be more useful selection information as the catalogue grows.
 - **Built-in trainer feedback capture.** Keep this outside the public static application until the pilot owner, evidence location and handling rules are agreed.
