@@ -48,6 +48,8 @@ The current Workshop release gate rejects incomplete courses without requiring e
 | Scope | Encoded rule |
 |---|---|
 | **Workshop new-course default** | At least **120 lesson-body words per stage** and **50 words per worked assignment answer**, with at least 2 review criteria |
+| Guided short awareness only | 60 body words, 25 worked-answer words, 4 knowledge questions minimum, 1 or 2 applied scenarios; other baseline checks unchanged |
+| Optional practice | A simulation has two or three opening paths, each with two or three responses, outcomes and a shared debrief. Optional practice and confidence never award mastery. |
 | Workshop new-course default | At least 4 knowledge questions and exactly 2 scenarios per stage |
 | Workshop new-course default | At least 1 diagnostic question per stage |
 | Workshop new-course default | Definition, application and discrimination review cards per stage |
@@ -162,7 +164,7 @@ The automated scan and the project-specific checks are regression gates, not a c
 | Per package | `product-practice-v2:<packageId>:<key>` — progress, reviews, drafts, study days, item stats |
 | Per person | `product-practice-v2:<key>` — theme, shuffle salt, sidebar state, active package |
 | Workshop preview | Isolated test prefix; preview and fresh-test sessions must not overwrite learner progress. |
-| Course Workshop | IndexedDB `product-practice-course-workshop` / `drafts` / `current`; smaller drafts may also use `product-practice:course-workshop:draft-v2` |
+| Course Workshop | IndexedDB `product-practice-course-workshop` / `drafts` / `current` plus indexed course copies, named checkpoints and rolling per-draft history; smaller drafts may also use `product-practice:course-workshop:draft-v2` |
 
 | Property | Rule |
 |---|---|

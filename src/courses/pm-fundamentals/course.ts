@@ -397,6 +397,25 @@ export const modules: Module[] = [
    * ================================================================ */
   {
     id: "discovery",
+    simulation: {
+      situation: "A director wants an upload button released by Friday. People keep calling because they cannot tell whether their documents arrived. You have two days with the team.",
+      question: "What do you commit to today?",
+      paths: [
+        { choice: "Reserve the two days for a new upload button.", result: "A prototype is ready. In a quick walkthrough, people find the button, but still submit a second copy because there is no receipt.",
+          next: "What will you show the director?",
+          options: [
+            { choice: "Demonstrate how easily people found the button.", consequence: "You have evidence of discoverability, not fewer repeat submissions. The director still cannot judge whether the change solves the problem." },
+            { choice: "Show the repeat submission and test a receipt instead.", consequence: "You give up some build time but bring evidence for a change of direction. Test whether the receipt helps people correctly recognise a successful submission." },
+          ] },
+        { choice: "Agree a short investigation into repeat calls before deciding what to build.", result: "The support team finds two different groups: some uploads fail, while other people simply cannot see the status of a successful upload.",
+          next: "How do you use the remaining day?",
+          options: [
+            { choice: "Test separate confirmation and recovery messages with both groups.", consequence: "You can now observe whether people know what to do after success and failure. A small test informs the next decision; it is not proof that calls will fall." },
+            { choice: "Display the same reassurance after every submission.", consequence: "The message may calm some people, but it can also hide genuine failures. A fall in calls alone could mask missing documents." },
+          ] },
+      ],
+      debrief: "Separate the request from the need. Check what happened to the document, then observe whether people can act correctly. Pair the call rate with a measure of successful submissions.",
+    },
     number: 2,
     title: "Discovery and problem framing",
     subtitle: "Build evidence before committing to a solution",

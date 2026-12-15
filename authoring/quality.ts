@@ -101,6 +101,12 @@ export function evaluateCourse(source: TrainingPackage): AuthoringIssue[] {
   try {
     entry = packageForExport(source);
     for (const message of validateTrainingPackage(entry)) {
+      const route=/^Section (\d+) decision simulation: (.+)$/.exec(message);
+      if(route){
+        const stageId=entry.content.modules[Number(route[1])-1].id;
+        add({severity:"error",area:"stages",title:"Section "+route[1]+" simulation",detail:route[2],stageId,targetId:"simulation-"+stageId});
+        continue;
+      }
       const area: IssueArea = /asset|slide/i.test(message) ? "media" : /case|capstone|field-guide|exemplar|divergence|toolkit/i.test(message) ? "advanced" : "review";
       add({ severity: "error", area, title: "Package structure is invalid", detail: message });
     }
@@ -142,6 +148,9 @@ export function evaluateCourse(source: TrainingPackage): AuthoringIssue[] {
     }
     if (!calendarDate(sourceItem.checked ?? "")) {
       add({ severity: "warning", area: "setup", targetId: `source-${index}-checked`, title: `Record when source ${index + 1} was checked`, detail: "Use a date such as 21 August 2026 after verifying the source." });
+    }
+    if(sourceItem.reviewBy && (!calendarDate(sourceItem.reviewBy,true)||sourceItem.reviewBy<new Date(Date.now()-new Date().getTimezoneOffset()*60000).toISOString().slice(0,10))) {
+      add({severity:"warning",area:"setup",targetId:"source-"+index+"-review-by",title:"Source "+(index+1)+" needs a fresh review",detail:"Confirm the current version and its linked lesson material before setting the next review date."});
     }
     const referenceProblem = learnerReferenceProblem(sourceItem.url);
     if (referenceProblem) {
@@ -195,8 +204,8 @@ export function evaluateCourse(source: TrainingPackage): AuthoringIssue[] {
     if (stage.questions.length < 4) {
       add({ severity: "error", area: "stages", stageId: stage.id, targetId: `stage-${stage.id}-questions`, title: `${stageLabel} needs four knowledge questions`, detail: "Four is the minimum for the current mastery threshold to be meaningful." });
     }
-    if (stage.scenarios.length !== 2) {
-      add({ severity: "error", area: "stages", stageId: stage.id, targetId: `stage-${stage.id}-scenarios`, title: `${stageLabel} needs exactly two scenarios`, detail: "The learner workflow requires both applied decisions to be solved." });
+    if (stage.scenarios.length !== 2 && !(entry.manifest.format==="awareness" && stage.scenarios.length===1)) {
+      add({ severity: "error", area: "stages", stageId: stage.id, targetId: `stage-${stage.id}-scenarios`, title: stageLabel + (entry.manifest.format==="awareness" ? " needs one or two scenarios" : " needs exactly two scenarios"), detail: "All applied decisions must be solved." });
     }
     stage.questions.forEach((question, index) => {
       allQuestionIds.push(question.id);

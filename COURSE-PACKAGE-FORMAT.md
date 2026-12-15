@@ -163,6 +163,10 @@ This includes:
 
 No documentation records a fixed total number of QA checks. The suite changes with the product; checks are identified by name and the generated `qa-report.json` records the combined result for a particular run.
 
+### Optional extensions to schema 2
+
+`Module.simulation` holds a situation, opening question, two or three paths and debrief. Each path has a choice, immediate result, next question and two or three responses with consequences. This is unscored. The structural validator rejects incomplete paths at release. `manifest.format: "awareness"` selects the short teaching profile; absence retains standard behaviour. A source can carry an optional ISO `reviewBy` date. Draft-lineage review reminders, checkpoint history and returned comments are not learner data. Use the current Workshop and installer for new features. Older HTML exports do not update themselves.
+
 ## 8. Course Workshop boundary
 
 `Course-Authoring-Studio.html` and `docs/course-workshop/index.html` share the trainer application; the hosted build also links its app manifest and icons. It emits this contract, calls the same structural validator and embeds the package in the existing single-course player. It does not introduce a second learner format.

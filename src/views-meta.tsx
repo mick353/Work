@@ -434,6 +434,7 @@ export function Settings({
   practiceBest,
   history,
   itemStats,
+  journal, briefId,
   salt,
   onImport,
   onReset,
@@ -447,6 +448,8 @@ export function Settings({
   practiceBest: number;
   history: HistoryEntry[];
   itemStats: ItemStatMap;
+  journal: import("./journal").Journal;
+  briefId: string;
   salt: string;
   onImport: (payload: ReturnType<typeof parseBackup>) => void;
   onReset: () => void;
@@ -469,6 +472,7 @@ export function Settings({
         practiceBest,
         history,
         itemStats,
+        courseId:manifest.id, journal, briefId,
         salt,
       },
       null,
@@ -539,7 +543,7 @@ export function Settings({
         <Download size={24} aria-hidden="true" />
         <div>
           <h2>Download a backup</h2>
-          <p>Save progress, review intervals, attempt history, toolkit drafts, capstone answers and self-assessment as JSON.</p>
+          <p>Save progress, review intervals, attempt history, your notebook, workplace plan, toolkit drafts, capstone answers and self-assessment as JSON.</p>
           <p className="backup-name">
             Saves as <code>{backupFilename(manifest.id)}</code> — package, then date and time, so a folder of
             these groups by course and sorts by when you took them.
@@ -555,7 +559,7 @@ export function Settings({
         <div>
           <h2>Restore from a backup</h2>
           <p>
-            Load a previously downloaded file. This replaces everything currently stored in this browser. Backups from
+            Load a previously downloaded file. This replaces the current course’s progress and notebook in this browser. Backups from
             version 1 of this course are accepted and upgraded.
           </p>
           <input

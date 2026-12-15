@@ -934,6 +934,25 @@ const closureModuleDefs: Module[] = [
   },
   {
     id: "evidence",
+    simulation: {
+      situation: "A fictional service team expects to save 600 hours a year. The closure draft calls the saving achieved. The spreadsheet uses expected volumes, and actual handling times have only just started to be recorded.",
+      question: "What will you put in the report?",
+      paths: [
+        { choice: "Keep the figure in the benefits summary as an estimate with its assumptions.", result: "The sponsor asks who will check the estimate when the delivery team disbands.",
+          next: "How will you make the claim testable?",
+          options: [
+            { choice: "Agree an owner, baseline, comparable sample and review date with operations.", consequence: "The receiving team has an explicit measurement task. Save the agreement and explain any remaining uncertainty about the baseline." },
+            { choice: "Leave the spreadsheet in the project folder for later.", consequence: "The calculation survives, but nobody has accepted the task of testing it or reporting a variance." },
+          ] },
+        { choice: "Omit the number until observed data is available.", result: "A reviewer asks why a benefit in the approved case has disappeared from the report.",
+          next: "How will you account for the gap?",
+          options: [
+            { choice: "Report the target separately and explain the outstanding measurement.", consequence: "Readers can trace the original commitment without confusing it with an observed benefit. Record the owner and next measurement date." },
+            { choice: "Replace the claim with the count of staff trained.", consequence: "Attendance shows that an activity happened. It does not establish time saved, leaving the original commitment unresolved." },
+          ] },
+      ],
+      debrief: "A forecast, a measured result and an activity count answer different questions. State the basis of each claim and make unfinished measurement work visible to the person accepting it.",
+    },
     number: 2,
     title: "Evidence, baselines and what you may claim",
     subtitle: "The difference between measured, estimated and asserted",

@@ -10,17 +10,17 @@ import type { CourseQualityProfile } from "./package-model";
 
 export const COURSE_QUALITY_PROFILE_VERSION = 1 as const;
 
-export function workshopQualityProfile(stageCount: number): CourseQualityProfile {
+export function workshopQualityProfile(stageCount: number, short = false): CourseQualityProfile {
   return {
     profileVersion: COURSE_QUALITY_PROFILE_VERSION,
     stageCount,
     // A Workshop draft can be a short, focused course. These floors catch an
     // empty stub without forcing trainers to pad a sound lesson with prose.
-    minimumLessonWords: stageCount * 120,
-    minimumStageBodyWords: 120,
+    minimumLessonWords: stageCount * (short ? 60 : 120),
+    minimumStageBodyWords: short ? 60 : 120,
     minimumKnowledgeQuestionsPerStage: 4,
-    scenariosPerStage: 2,
-    minimumAssignmentWords: 50,
+    scenariosPerStage: short ? 1 : 2,
+    minimumAssignmentWords: short ? 25 : 50,
     minimumAssignmentCriteria: 2,
     minimumWorkedReasoningPassages: 0,
     minimumWorkedReasoningWords: 0,

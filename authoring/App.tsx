@@ -66,7 +66,10 @@ import { MediaEditor } from "./MediaEditor";
 import { SlideReferencePicker } from "./SlideReferencePicker";
 import { bindReview, calendarDate, retireChecks } from "./integrity";
 import { sectionPreview } from "./preview";
-import { removalImpact } from "./links";
+import {DecisionEditor} from "./DecisionEditor";
+import { WorkshopTools } from "./WorkshopTools";
+import { moved, reuse, copyQuestion } from "./reuse";
+import { removalImpact, refreshLinks } from "./links";
 import { EditableText, StableId, TableFields } from "./StructuredFields";
 import { checkEditable } from "./check-draft";
 import { download } from "./downloads";
@@ -254,17 +257,27 @@ function IssueGroup({ label, countLabel, initiallyOpen, children }: { label: str
   );
 }
 
+function OrderActions({label,index,total,change}:{label:string;index:number;total:number;change:(value:number)=>void}){
+  return <div className="wt-actions">
+    <button type="button" className="secondary" disabled={index===0} onClick={()=>change(-1)} aria-label={"Move "+label+" earlier"}>Earlier</button>
+    <button type="button" className="secondary" disabled={index===total-1} onClick={()=>change(1)} aria-label={"Move "+label+" later"}>Later</button>
+    <button type="button" className="secondary" onClick={()=>change(0)}>Duplicate {label}</button>
+  </div>;
+}
+
 function QuestionEditor({
   question,
   label,
   onChange,
   onRemove,
+  operations,
   scenario,
 }: {
   question: Question | Scenario;
   label: string;
   onChange: (question: Question | Scenario) => void;
   onRemove?: () => void;
+  operations?: React.ReactNode;
   scenario?: boolean;
 }) {
   const updateOption = (index: number, value: string) => {
@@ -288,7 +301,7 @@ function QuestionEditor({
         <span>{label}</span>
         <strong>{question.prompt.trim() || "Not written yet"}</strong>
       </summary>
-      <div className="question-body">
+      <div className="question-body">{operations}
         <GuidancePanel title={scenario ? "Show a strong scenario example" : "Show a strong question example"}>
           {scenario ? (
             <><p><strong>Situation:</strong> Give the learner a role, relevant evidence and a genuine constraint. Ask for the best next decision—not a definition hidden inside a story.</p><p><strong>Options:</strong> Use one defensible answer and three choices a competent but mistaken person might make. Keep them similar in length and specificity.</p></>
@@ -587,6 +600,11 @@ export function App() {
     let target: HTMLElement | null = null;
     if (pendingIssue && pendingIssue.area === view) {
       target = pendingIssue.targetId ? document.getElementById(pendingIssue.targetId) : null;
+      if(target?.id.startsWith("simulation-")) {
+        const editor=target.querySelector("details");
+        if(editor) editor.open=true;
+        target=target.querySelector("textarea")??target;
+      }
       if (target) {
         for (let parent = target.closest("details"); parent; parent = parent.parentElement?.closest("details") ?? null) {
           parent.open = true;
@@ -694,6 +712,7 @@ export function App() {
       setBrowserReady(true);
       setIssueFilter("error");
       setView("instructions");
+      setTestRun(crypto.randomUUID());
       setMessage(`Loaded ${file.name}. ${imported.migrationNotice ?? "Review the checks before exporting."}`);
     } catch (error) {
       setMessage(error instanceof Error ? error.message : String(error));
@@ -741,7 +760,7 @@ export function App() {
     delete clone.manifest.sourceContext;
     clone.content.contentReviewed = "";
     clone.content.sources = clone.content.sources.map((source) => ({ ...source, checked: "" }));
-    clone.qualityProfile = workshopQualityProfile(clone.content.modules.length);
+    clone.qualityProfile = workshopQualityProfile(clone.content.modules.length, clone.manifest.format === "awareness");
     setEntry(clone);
     setRelease({ ...EMPTY_RELEASE_CHECKLIST });
     setLineage(origin);
@@ -765,6 +784,37 @@ export function App() {
   };
 
   const [testRun, setTestRun] = useState(() => crypto.randomUUID());
+  const [tools,setTools]=useState<number|null>(null);
+  const [editKey,bump]=useState(0);
+  const editCopy=(next:TrainingPackage,id:string)=>{
+    setTools(null);
+    setEntry(next);
+    setActiveStage(id);
+    navigateTo("stages");
+    setMessage("Updated the working copy. Review numbering, slide locators, wording and assessment links before releasing.");
+  };
+  const openCourse=async(d:LoadedDraft)=>{
+    verifyEditable(d);
+    const saved=await bindReview(makeDraft(packageForExport(d.package),d.release,d.lineage));
+    saved.saveToken=crypto.randomUUID();
+    await writeBrowserDraft(saved,revision.current);
+    revision.current=savedRevision(saved);
+    initialSave.current=true;
+    const json=JSON.stringify(saved);
+    setDraftBytes(new Blob([json]).size);
+    try {if(json.length<1_500_000) localStorage.setItem(DRAFT_STORAGE_KEY,json);else localStorage.removeItem(DRAFT_STORAGE_KEY);}catch { /* Primary copy was saved. */ }
+    setTools(null);
+    replaceEntry(d.package);
+    replaceRelease(d.release);
+    setPendingSave(false);
+    setSaveLabel("Saved in this browser");
+    setLineage(d.lineage);
+    setActiveStage(d.package.content.modules[0].id);
+    setIssueFilter("error");
+    setTestRun(crypto.randomUUID());
+    navigateTo("setup");
+    setMessage(d.migrationNotice??"Opened a saved or guided draft. Check the course setup before continuing.");
+  };
   const partial = useMemo(() => view === "stages" && currentStage && entry.content.modules.length > 1 ?
     sectionPreview(entry, currentStage.id) : undefined, [entry, view, currentStage]);
   const launchPreview = (sample: TrainingPackage, key: string) => {
@@ -790,7 +840,7 @@ export function App() {
     window.setTimeout(() => URL.revokeObjectURL(url), 60_000);
   };
   const preview = () => {
-    if (contentReady) launchPreview(entry, testRun);
+    if (contentReady) launchPreview(entry, testRun + "-" + lineage.draftId);
   };
   const reference = <LearnerReference key={view} entry={entry} stage={currentStage} view={view} canPreview={contentReady} onPreview={preview} />;
 
@@ -810,6 +860,7 @@ export function App() {
         </div>
       </div>
 
+      <div className="wt-actions"><button className="secondary" onClick={()=>setTools(1)}>Start from a guided plan</button><button className="secondary" onClick={()=>setTools(0)}>My courses &amp; history</button></div>
       <Card title="Choose how to start" eyebrow="Blank course or editable copy">
         <p className="section-intro">Start with a clean structure, or copy a maintained course when its learning pattern is genuinely useful. A copy becomes a separate local draft and never alters the published original.</p>
         <div className="template-grid start-options">
@@ -962,16 +1013,19 @@ npm run verify`}</code></pre>
                   setEntry((current) => renameSourceId(current, sourceItem.id, value));
                 }} />
                 <InputField id={`source-${index}-title`} label="Title" value={sourceItem.title} hint="The source name learners will see in attribution chips." onChange={(value) => {
-                  const sources = [...entry.content.sources]; sources[index] = { ...sourceItem, title: value }; updateContent("sources", sources);
+                  const sources = [...entry.content.sources]; sources[index] = { ...sourceItem, checked:"", title: value }; updateContent("sources", sources);
                 }} />
                 <InputField id={`source-${index}-publisher`} label="Publisher" value={sourceItem.publisher} hint="The organisation or authority responsible for the source." onChange={(value) => {
-                  const sources = [...entry.content.sources]; sources[index] = { ...sourceItem, publisher: value }; updateContent("sources", sources);
+                  const sources = [...entry.content.sources]; sources[index] = { ...sourceItem, checked:"", publisher: value }; updateContent("sources", sources);
                 }} />
                 <InputField id={`source-${index}-checked`} label="Checked" value={sourceItem.checked ?? ""} hint="Enter only after opening the source and confirming the version and course use." onChange={(value) => {
                   const sources = [...entry.content.sources]; sources[index] = { ...sourceItem, checked: value }; updateContent("sources", sources);
                 }} />
+                <InputField id={`source-${index}-review-by`} label="Review by (optional)" type="date" value={sourceItem.reviewBy??""} hint="When to revisit this source. Changing the URL, publisher or title clears the previous verification date." onChange={value=>{
+                  const sources=[...entry.content.sources];sources[index]={...sourceItem,reviewBy:value||undefined};updateContent("sources",sources);
+                }}/>
                 <InputField id={`source-${index}-url`} label="URL (optional)" type="url" hint="Open the exact link first. Learners must reach substantive public content without searching or signing in; PubMed/database records are blocked." value={sourceItem.url ?? ""} onChange={(value) => {
-                  const sources = [...entry.content.sources]; sources[index] = { ...sourceItem, url: value || undefined }; updateContent("sources", sources);
+                  const sources = [...entry.content.sources]; sources[index] = { ...sourceItem, checked:"", url: value || undefined }; updateContent("sources", sources);
                 }} />
                 </div>
                 {sourceItem.url && /^https:\/\//i.test(sourceItem.url) && <a className="source-open-link" href={sourceItem.url} target="_blank" rel="noreferrer">Open this source to check it <ExternalLink size={15} aria-hidden="true" /><span className="visually-hidden"> (opens in a new tab)</span></a>}
@@ -1008,8 +1062,8 @@ npm run verify`}</code></pre>
     const storedProfile = entry.qualityProfile;
     const qualityProfile = storedProfile && storedProfile.minimumAssignmentCriteria === 2 &&
       storedProfile.minimumWorkedReasoningPassages === 0 && storedProfile.minimumCaseStageCoverage === 0
-      ? workshopQualityProfile(entry.content.modules.length)
-      : storedProfile ?? workshopQualityProfile(entry.content.modules.length);
+      ? workshopQualityProfile(entry.content.modules.length,entry.manifest.format==="awareness")
+      : storedProfile ?? workshopQualityProfile(entry.content.modules.length,entry.manifest.format==="awareness");
     return (
       <div className="workspace-stack">
         <div className="page-heading with-action">
@@ -1017,8 +1071,16 @@ npm run verify`}</code></pre>
           <EmptyButton onClick={addCourseStage}>Add course section</EmptyButton>
         </div>
         <StageTabs entry={entry} active={stage.id} setActive={setActiveStage} />
+              <details className="section-ops"><summary>Organise this section</summary>
+          <p>Moves keep linked content together. Copies get new question and section identifiers and refer to the same source slides. Check any numbers written in the text.</p>
+          <div className="wt-actions">
+            {[-1,1].map(step=><button className="secondary" type="button" key={step} disabled={!entry.content.modules[stage.number-1+step]} onClick={()=>setEntry(refreshLinks({...entry,content:{...entry.content,modules:moved(entry.content.modules,stage.number-1,stage.number-1+step)}}))}>{step<0?"Move earlier":"Move later"}</button>)}
+            <button className="secondary" type="button" onClick={()=>{try{const next=reuse(entry,entry,stage);editCopy(next,next.content.modules.at(-1)!.id);}catch(e){setMessage(String(e));}}}>Duplicate section</button>
+            <button className="secondary" type="button" onClick={()=>setTools(2)}>Reuse from another course</button>
+          </div>
+        </details>
         <StepConnection>The active course section is the shared anchor for Teach, Reinforce, case steps and media. Changing its stable id updates those links together; changing its learner-facing title does not break them.</StepConnection>
-        {entry.content.modules.length > 1 && <div className="trial-row"><button type="button" className="secondary" disabled={!partial} onClick={() => partial && launchPreview(partial, testRun + "-" + stage.id + "-section")}><Eye size={16}/>Try this section</button><small>{partial ? "Opens a separate one-section preview with its own test results." : "Finish course setup and this section’s Teach and Reinforce fields to try it on its own."}</small></div>}
+        {entry.content.modules.length > 1 && <div className="trial-row"><button type="button" className="secondary" disabled={!partial} onClick={() => partial && launchPreview(partial, testRun + "-" + lineage.draftId + "-" + stage.id + "-section")}><Eye size={16}/>Try this section</button><small>{partial ? "Opens a separate one-section preview with its own test results." : "Finish course setup and this section’s Teach and Reinforce fields to try it on its own."}</small></div>}
         {reference}
         <div className="stage-linkage-summary" aria-label={`Connections for Section ${stage.number}`}>
           <strong>Connected to this section</strong>
@@ -1050,8 +1112,12 @@ npm run verify`}</code></pre>
           </GuidancePanel>
           <div className="lesson-list">
             {stage.sections.map((section, index) => (
-              <section className="lesson-editor" key={index}>
+              <section className="lesson-editor" key={stage.id+":"+editKey+":"+index}>
                 <header><strong>{index + 1}</strong><h3>{section.heading || "Untitled lesson part"}</h3>{stage.sections.length > 2 && <button type="button" className="icon-danger" aria-label={`Remove lesson part ${index + 1}`} onClick={() => updateStage(stage.id, (item) => ({ ...item, sections: item.sections.filter((_, sectionIndex) => sectionIndex !== index) }))}><Trash2 size={17} /></button>}</header>
+                <OrderActions label={"lesson part "+(index+1)} total={stage.sections.length} index={index} change={step=>{
+                  bump(k=>k+1);
+                  updateStage(stage.id,s=>({...s,sections:step?moved(s.sections,index,index+step):[...s.sections.slice(0,index+1),structuredClone(section),...s.sections.slice(index+1)]}));
+                }}/>
                 <InputField id={`stage-${stage.id}-section-${index}-heading`} label="Heading" value={section.heading} onChange={(value) => updateStage(stage.id, (item) => {
                   const sections = [...item.sections]; sections[index] = { ...section, heading: value }; return { ...item, sections };
                 })} />
@@ -1099,7 +1165,7 @@ npm run verify`}</code></pre>
           </div>
         </Card></div>
         <div id={`stage-${stage.id}-questions`}><Card title="Knowledge questions" eyebrow={`${stage.questions.length} in this course section`} actions={<EmptyButton onClick={() => updateStage(stage.id, (item) => ({ ...item, questions: [...item.questions, blankQuestion(item.id, nextNumericId(`${item.id}-question`, item.questions.map((question) => question.id)))] }))}>Add question</EmptyButton>}>
-          {stage.questions.map((question, index) => <QuestionEditor key={question.id} question={question} label={`Question ${index + 1}`} onChange={(next) => updateStageQuestion(stage.id, "questions", index, next)} onRemove={stage.questions.length > 4 ? () => updateStage(stage.id, (item) => ({ ...item, questions: item.questions.filter((_, itemIndex) => itemIndex !== index) })) : undefined} />)}
+          {stage.questions.map((question, index) => <QuestionEditor key={question.id} question={question} label={`Question ${index + 1}`} operations={<OrderActions label={"question "+(index+1)} total={stage.questions.length} index={index} change={step=>updateStage(stage.id,s=>({...s,questions:step?moved(s.questions,index,index+step):[...s.questions.slice(0,index+1),copyQuestion(question),...s.questions.slice(index+1)]}))}/>} onChange={(next) => updateStageQuestion(stage.id, "questions", index, next)} onRemove={stage.questions.length > 4 ? () => updateStage(stage.id, (item) => ({ ...item, questions: item.questions.filter((_, itemIndex) => itemIndex !== index) })) : undefined} />)}
         </Card></div>
         <Card title="Additional quiz questions" eyebrow="Included in the learner question pool" actions={<EmptyButton onClick={() => updateContent("supplementaryQuestions", [...entry.content.supplementaryQuestions, blankQuestion(stage.id, nextNumericId(stage.id + "-extra", packageForExport(entry).content.practiceQuestions.map(q => q.id)))])}>Add extra question</EmptyButton>}>
           <p>These optional questions can appear on any attempt, alongside the main knowledge questions. Review them when adapting a template.</p>
@@ -1108,9 +1174,10 @@ npm run verify`}</code></pre>
               onChange={next => updateContent("supplementaryQuestions", entry.content.supplementaryQuestions.map(old => old.id === q.id ? next : old))}
               onRemove={() => updateContent("supplementaryQuestions", entry.content.supplementaryQuestions.filter(old => old.id !== q.id))} />)}
         </Card>
-        <div id={`stage-${stage.id}-scenarios`}><Card title="Decision scenarios" eyebrow="Two applied choices are required">
+        <div id={`stage-${stage.id}-scenarios`}><Card title="Decision scenarios" eyebrow={entry.manifest.format==="awareness"?"One applied choice minimum":"Two applied choices are required"}>
           {stage.scenarios.map((scenario, index) => <QuestionEditor key={scenario.id} question={scenario} label={`Scenario ${index + 1}`} scenario onChange={(next) => updateStageQuestion(stage.id, "scenarios", index, next)} />)}
         </Card></div>
+        <div id={"simulation-"+stage.id}><DecisionEditor key={stage.id} value={stage.simulation} change={simulation=>updateStage(stage.id,m=>({...m,simulation}))}/></div>
         <Card title="Section assignment" eyebrow="Write, compare, self-check">
           <GuidancePanel title="Show a strong assignment pattern">
             <p>Ask the learner to produce something they could genuinely use at work, provide a worked answer that demonstrates the reasoning, and write criteria that can be observed in the response rather than judged by taste.</p>
@@ -1287,7 +1354,7 @@ npm run verify`}</code></pre>
         <p id="final-output-status" className={`export-gate-status ${releaseReady ? "ready" : "locked"}`}>{releaseReady ? <><Check size={16} />Final outputs are ready. {counts.warnings ? `${counts.warnings} advisory warning${counts.warnings === 1 ? "" : "s"} will be carried in the validation report.` : "There are no advisory warnings."}</> : <><AlertTriangle size={16} />Locked until: {releaseGateReasons.join("; ")}. This is not caused by advisory warnings.</>}</p>
         <div className="export-grid">
           <article><div className="export-icon"><Eye size={24} /></div><h3>Preview</h3><p>Open the actual single-course learner player without declaring a release. Use this for the full learning-flow review.</p><button type="button" className="secondary" disabled={!contentReady} aria-describedby="final-output-status" onClick={preview}><Eye size={17} />Preview course</button><button type="button" disabled={!contentReady} className="secondary" onClick={() => {
-            const key = crypto.randomUUID(); setTestRun(key); launchPreview(entry, key);
+            const key = crypto.randomUUID(); setTestRun(key); launchPreview(entry, key + "-" + lineage.draftId);
           }}>Start a fresh test</button><small>Preview resumes this session’s test. A fresh test starts at zero and leaves learner progress alone.</small></article>
           <article><div className="export-icon"><FileText size={24} /></div><h3>Standalone learner course</h3><p>One self-contained offline HTML file. Share it directly; it has no authoring controls, catalogue or switcher.</p><button type="button" className="primary" disabled={!releaseReady} aria-describedby="final-output-status" title={releaseReady ? "Export the approved standalone learner course" : `Locked: ${releaseGateReasons.join("; ")}`} onClick={() => exportLearnerHtml(entry)}><Download size={17} />Export training HTML</button></article>
           <article><div className="export-icon"><FolderGit2 size={24} /></div><h3>Individually hosted course</h3><p>A small ZIP containing an <code>index.html</code> for its own <code>training/&lt;course-id&gt;/</code> web address.</p><button type="button" className="primary" disabled={!releaseReady} aria-describedby="final-output-status" title={releaseReady ? "Export the approved hosted-course ZIP" : `Locked: ${releaseGateReasons.join("; ")}`} onClick={() => exportHostedCourse(entry, release)}><Download size={17} />Export hosted-course ZIP</button></article>
@@ -1307,6 +1374,8 @@ npm run verify`}</code></pre>
     <div className="studio-shell" aria-busy={Boolean(cloneProgress)}>
       <div className="visually-hidden" role="status" aria-live="polite" aria-atomic="true">{focusAnnouncement}</div>
       {cloneProgress && <div className="operation-overlay" role="dialog" aria-modal="true" aria-labelledby="operation-title"><div><span className="progress-spinner" /><h2 id="operation-title">Creating the editable course</h2><p>{cloneProgress}</p><small>Large source decks can take a moment. Keep this page open.</small></div></div>}
+      {tools!==null&&<WorkshopTools start={tools} draft={{package:entry,release,lineage}} active={currentStage} expected={revision.current}
+        canWrite={browserReady&&!pendingSave&&!conflict} ready={contentReady} onOpen={openCourse} onEdit={editCopy} onReviewBy={reviewBy=>setLineage({...lineage,reviewBy})} onClose={()=>setTools(null)}/>}
       <aside className="studio-sidebar">
         <div className="studio-brand">
           <img className="department-logo" src={dewrLogoReversed} alt="Australian Government Department of Employment and Workplace Relations" />
@@ -1334,7 +1403,7 @@ npm run verify`}</code></pre>
         </div>
       </aside>
       <main id="studio-main" className="studio-main" tabIndex={-1}>
-        <header className="topbar"><div><span className="course-kicker">Current draft · revision {lineage.revision}</span><strong>{entry.manifest.title || "Untitled training course"}</strong></div><div className="topbar-meta"><span>v{entry.manifest.version}</span><span>{entry.content.modules.length} {pluralize(entry.content.modules.length, "section")}</span><span>{hasDurationEvidence ? `${packageForExport(entry).content.totalMinutes} min` : "Duration pending"}</span></div></header>
+        <header className="topbar"><button className="secondary tools-open" onClick={()=>setTools(0)}><Library size={16}/>Course tools</button><div><span className="course-kicker">Current draft · revision {lineage.revision}</span><strong>{entry.manifest.title || "Untitled training course"}</strong></div><div className="topbar-meta"><span>v{entry.manifest.version}</span><span>{entry.content.modules.length} {pluralize(entry.content.modules.length, "section")}</span><span>{hasDurationEvidence ? `${packageForExport(entry).content.totalMinutes} min` : "Duration pending"}</span></div></header>
         {conflict && <div className="notice notice-critical recovery-banner" role="alert">
           <span>Another tab saved a newer draft. Autosave here is paused to protect both copies. Save/share this copy before reopening the latest one.</span>
           <button type="button" className="secondary" onClick={downloadPortableDraft}>Download this copy</button>

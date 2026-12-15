@@ -1,3 +1,4 @@
+import {simulationIssue} from "../src/decisions";
 import type { TrainingPackage, LessonTable, SourceReference } from "../src/package-model";
 
 // Blank strings are valid while drafting. Missing objects and ambiguous keys
@@ -52,10 +53,11 @@ export function checkEditable(entry: TrainingPackage) {
   unique(list(c.slides, "slides").map(s => String(s.n)), "Slides");
   if (c.slides.some(s => !Number.isSafeInteger(s.n) || s.n < 1)) fail("slide numbers");
   c.slides.forEach(s => fields(s, "stage title text", "slides"));
-  c.sources.forEach(s => fields(s, "title publisher note", "sources"));
+  c.sources.forEach(s => {fields(s, "title publisher note", "sources");if(s.reviewBy!==undefined)fields(s,"reviewBy","source reminder");});
   const questions = [...list(c.diagnosticQuestions, "diagnostics"), ...list(c.supplementaryQuestions, "extra questions")];
   for (const m of c.modules) {
     const where = "section " + m.number + " “" + m.title + "”";
+    if(m.simulation!==undefined && simulationIssue(m.simulation,true)) fail(where+" decision simulation");
     fields(m, "title subtitle coreIdea outcome", where);
     fields(m.assignment, "title instruction", where + " assignment");
     strings(m.assignment.prompts, where + " prompts");

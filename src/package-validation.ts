@@ -1,3 +1,4 @@
+import {simulationIssue} from "./decisions";
 import { PACKAGE_SCHEMA_VERSION, type Question, type TrainingPackage } from "./package-model";
 
 function unique(values: string[], label: string, errors: string[]) {
@@ -103,6 +104,7 @@ export function validateTrainingPackage(entry: TrainingPackage): string[] {
   }
 
   for (const module of content.modules) {
+    if(module.simulation!==undefined && simulationIssue(module.simulation)) errors.push("Section "+module.number+" decision simulation: "+simulationIssue(module.simulation));
     if (module.visualAssetId && !assetIds.has(module.visualAssetId)) {
       errors.push(`stage "${module.id}" references unknown visual asset "${module.visualAssetId}"`);
     } else if (module.visualAssetId && assetById.get(module.visualAssetId)?.kind !== "image") {

@@ -49,6 +49,10 @@ The learner-facing product does not change. Course Workshop embeds the existing 
 - Hidden file inputs used only behind visible import buttons are removed from sequential keyboard focus, while section-image uploads retain a clearly named, visibly focused keyboard control.
 - Learner Results now opens with a plain-language interpretation and next action, names recent scored activities, counts mixed practice and diagnostics, turns missed items into an expandable revision list, reports practical flashcard queue states without imposing a weeks-long completion path, and shows actual study dates instead of an unlabelled heatmap. The underlying attempts, mastery and review schedules are unchanged.
 
+**Course tools and personal learning.** Implemented: local drafts with recovery points, five guided starters, section and question reuse, comparison, returnable review worksheets, review reminders, advisory teaching checks, facilitator materials and device preview. Learners have lesson-part resume, bookmarks, highlights, glossary assistance, notes, a workplace plan, portfolio export, optional confidence and focused rehearsal. [Branching decisions](BRANCHING-DECISION-PRACTICE.md) are optional, unscored and trainer-editable. Details: [Course tools](COURSE-WORKSHOP.md#course-tools).
+
+**Not connected.** An LMS adapter needs an identified target, completion contract and test environment. Departmental AI requires the separate [Copilot approval process](COPILOT-INTEGRATION-PROPOSAL.md). Nothing in these tools sends course or learner content to those services.
+
 **External evidence still required before calling the authoring product organisationally production-ready:**
 
 1. Observe trainers building a short and a substantial real course on desktop and tablet. Test terminology, draft transfer, storage limits, release responsibilities and whether the current strict profile suits the training team's actual course types.
@@ -86,15 +90,10 @@ If registration is ever needed, prefer email one-time codes or magic links over 
 ## Smaller things, unscheduled
 
 - **Manual light-theme review.** Automated contrast and accessibility checks exercise all stage pages in both themes; human/device review remains part of the external testing above.
-- **Branching decision practice.** A future optional scenario type with two or three consequential choices and a final teaching debrief. It must be additive to existing scenarios, fully keyboard-operable and support the same controlled package/export path; prove the package model and one learner scenario before adding Workshop editing. See [BRANCHING-DECISION-PRACTICE.md](BRANCHING-DECISION-PRACTICE.md).
 - **Capability map.** A compact, navigable section-progress view could supplement—not replace—the calm next-action workflow. It must not become a second navigation system or use colour as the only mastery cue.
-- **Confidence and calibration.** Optional confidence capture on knowledge checks could distinguish confident errors from uncertain correct answers and influence local review scheduling. It requires migration-safe state and must remain skippable, on-device and non-telemetry.
 - **Command palette.** Combining search, navigation and common keyboard actions may improve expert navigation, but requires a correctly labelled dialog, focus management and mobile restraint.
 - **Calendar export.** A local `.ics` download for scheduled review sessions could help returning learners without accounts, sync or a backend. It must remain optional and never imply a required completion timetable.
 - **Two-column treatment** for the field guide, glossary and toolkit on wide screens — flagged, not done.
 - **Diagnostic presentation.** The current all-at-once diagnostic works and is accessible to automated checks, but a paged or one-question-at-a-time mode may reduce mobile and cognitive load.
 - **Catalogue decision information.** Course cards currently emphasise volume. Audience, prerequisite, difficulty, outcome, owner and currency would be more useful selection information as the catalogue grows.
-- **Exact lesson-position resume.** Learner progress resumes at the correct stage, but not yet at the last subsection within a long lesson. Adding this requires a deliberately versioned, course-scoped location record and device testing; it was not mixed into the progress-safe usability pass.
-- **Authoring duplication shortcuts.** Duplicate-section and duplicate-question actions remain candidates. They must mint new stable ids and preserve source links without accidentally reusing assessment identities.
-- **Inline glossary assistance.** Automatic term linking remains parked until it can avoid false matches, repeated links and screen-reader noise.
 - **Built-in trainer feedback capture.** Keep this outside the public static application until the pilot owner, evidence location and handling rules are agreed.

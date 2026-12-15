@@ -53,6 +53,7 @@ export const EMPTY_RELEASE_CHECKLIST: ReleaseChecklist = {
 };
 
 export type DraftLineage = {
+  reviewBy?: string;
   draftId: string;
   revision: number;
   createdAt: string;
@@ -236,6 +237,7 @@ export function createStarterPackage(): TrainingPackage {
 export function addStage(entry: TrainingPackage): TrainingPackage {
   const modules = entry.content.modules;
   const stage = createStage(modules.length + 1, stageIdentityValues(entry));
+  if (entry.manifest.format==="awareness") stage.scenarios=stage.scenarios.slice(0,1);
   return {
     ...entry,
     content: {
@@ -398,12 +400,12 @@ export function packageForExport(source: TrainingPackage): TrainingPackage {
       })),
     })),
   );
-  const profile = entry.qualityProfile ?? workshopQualityProfile(entry.content.modules.length);
+  const profile = entry.qualityProfile ?? workshopQualityProfile(entry.content.modules.length,entry.manifest.format==="awareness");
   const usesWorkshopBaseline = profile.minimumAssignmentCriteria === 2 &&
     profile.minimumWorkedReasoningPassages === 0 &&
     profile.minimumCaseStageCoverage === 0;
   entry.qualityProfile = usesWorkshopBaseline
-    ? workshopQualityProfile(entry.content.modules.length)
+    ? workshopQualityProfile(entry.content.modules.length,entry.manifest.format==="awareness")
     : { ...profile, stageCount: entry.content.modules.length };
   entry.content.totalMinutes = entry.content.modules.reduce((sum, module) => sum + module.minutes, 0);
   entry.content.practiceQuestions = buildPracticeQuestions(
@@ -425,7 +427,7 @@ export function packageForExport(source: TrainingPackage): TrainingPackage {
 export function clearReviewEvidence(source: TrainingPackage): TrainingPackage {
   const entry = structuredClone(source);
   entry.manifest.schemaVersion = PACKAGE_SCHEMA_VERSION;
-  entry.qualityProfile = entry.qualityProfile ?? workshopQualityProfile(entry.content.modules.length);
+  entry.qualityProfile = entry.qualityProfile ?? workshopQualityProfile(entry.content.modules.length,entry.manifest.format==="awareness");
   entry.manifest.status = "draft";
   entry.manifest.reviewed = "";
   entry.content.contentReviewed = "";
@@ -478,6 +480,7 @@ function normaliseLineage(value: unknown): DraftLineage {
     ? { packageId: candidate.basedOn.packageId, packageVersion: candidate.basedOn.packageVersion }
     : undefined;
   return {
+    ...(typeof candidate.reviewBy==="string" ? {reviewBy:candidate.reviewBy} : {}),
     draftId: typeof candidate.draftId === "string" && candidate.draftId.trim() ? candidate.draftId : newDraftId(),
     revision: Number.isInteger(candidate.revision) && Number(candidate.revision) > 0 ? Number(candidate.revision) : 1,
     createdAt: typeof candidate.createdAt === "string" && candidate.createdAt.trim() ? candidate.createdAt : new Date().toISOString(),

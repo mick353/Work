@@ -998,6 +998,43 @@ check("Precise source citations open the embedded source slide", /Evidence conne
 const richSource = await readFile(richLearnerFile, "utf8");
 check("Advanced content and media remain self-contained in learner output", richSource.includes("decision-case") && richSource.includes("decision-record") && richSource.includes(tinyPngDataUrl) && !/<script[^>]+src=|<link[^>]+href=/i.test(richSource));
 
+// Exercise the actual downloaded player at exactly 75%, without seeding learner progress.
+for (const count of [1,2]) {
+  const short = validPackage();
+  short.manifest.id = "short-fixture-" + count;
+  short.manifest.format = "awareness";
+  const m = short.content.modules[0];
+  m.scenarios = m.scenarios.slice(0,count);
+  m.sections.forEach(s=>{s.body=s.body.split(" ").slice(0,30).join(" ");});
+  m.assignment.modelAnswer=m.assignment.modelAnswer.split(" ").slice(0,25).join(" ");
+  await page.locator('input[type="file"]').setInputFiles({
+    name:"short-"+count+".json",mimeType:"application/json",buffer:Buffer.from(JSON.stringify(currentDraft(short)))
+  });
+  await page.waitForSelector("text=Loaded short-"+count+".json");
+  await page.getByRole("button",{name:/Review & export/}).click();
+  await confirmChecks(page);
+  await page.waitForSelector(".readiness.ready");
+  const [file]=await Promise.all([page.waitForEvent("download"),page.getByRole("button",{name:"Export training HTML"}).click()]);
+  const target=path.join(qaDir,short.manifest.id+".html");
+  await file.saveAs(target);
+  const trial=await context.newPage();
+  await trial.goto(pathToFileURL(target).href+"#module/evidence-to-action");
+  const quiz=trial.locator(".knowledge-check .question-block");
+  await quiz.first().waitFor();
+  for(let i=0;i<4;i++) await quiz.nth(i).locator(".answer-option").filter({hasText:m.questions[i].options[i===0?1:0]}).click();
+  await trial.getByRole("button",{name:"Check my recall"}).click();
+  await trial.locator(".quiz-result").waitFor();
+  const decisions=trial.locator(".scenario-panel .question-block");
+  check("Short course exports the intended decision count: "+count,await decisions.count()===count);
+  const percent=()=>trial.locator("header").filter({hasText:/% mastered/}).first().innerText();
+  for(let i=0;i<count;i++){
+    check("Short "+count+": no premature mastery after "+i+" decisions",/\b0% mastered/i.test(await percent()));
+    await decisions.nth(i).locator(".answer-option").filter({hasText:m.scenarios[i].options[0]}).click();
+  }
+  check("Short "+count+": 75% plus all decisions demonstrates the section",/100% mastered/i.test(await percent()));
+  await trial.close();
+}
+
 await page.setViewportSize({ width: 768, height: 1024 });
 await page.waitForTimeout(100);
 const tabletOverflow = await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1);

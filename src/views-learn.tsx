@@ -1,5 +1,7 @@
 import { assets, capstoneBriefs, capstoneSteps, caseStudies, contrasts, diagnosticQuestions, manifest, modules, quizPoolFor, supplementaryQuestions, totalMinutes } from "./content";
-import { useEffect, useMemo, useState } from "react";
+import {DecisionPractice} from "./Simulation";
+import { JournalContext, openPart, useReadingPlace, LessonNotes } from "./journal";
+import { useContext, useEffect, useMemo, useState } from "react";
 import {
   ArrowLeft,
   Check,
@@ -178,8 +180,10 @@ export function Dashboard({
   const mostRecentUnfinishedId = history
     .filter((entry) => entry.moduleId && inProgressIds.has(entry.moduleId))
     .sort((a, b) => b.at - a.at)[0]?.moduleId;
-  const suggestedModule = modules.find((module) => module.id === mostRecentUnfinishedId) ?? unfinishedInProgress[0] ?? nextModule;
-  const resuming = hasMeaningfulProgress(progress[suggestedModule.id]);
+  const {place}=useContext(JournalContext).journal;
+  const recentPart=modules.find(m=>m.id===place?.id && place.version===manifest.version && place.heading===m.sections[place.part]?.heading && !progress[m.id]?.lessonRead && !masteryState(progress[m.id],m.scenarios.length).mastered);
+  const suggestedModule = recentPart ?? modules.find((module) => module.id === mostRecentUnfinishedId) ?? unfinishedInProgress[0] ?? nextModule;
+  const resuming = !!recentPart || hasMeaningfulProgress(progress[suggestedModule.id]);
   const reviewAvailable = !courseComplete && dueCount > 0;
   const reviewBatchSize = Math.min(dueCount, REVIEW_SESSION_SIZE);
   const mainActionLabel = courseComplete
@@ -225,7 +229,7 @@ export function Dashboard({
             </li>
           </ul>
           <div className="button-row">
-            <button className="primary" onClick={() => navigate(courseComplete ? "results" : `module:${suggestedModule.id}`)}>
+            <button className="primary" onClick={() => recentPart&&place ? openPart(recentPart.id,place.part,navigate) : navigate(courseComplete ? "results" : `module:${suggestedModule.id}`)}>
               {mainActionLabel}
               <ChevronRight size={18} aria-hidden="true" />
             </button>
@@ -400,7 +404,7 @@ export function ModuleView({
   onQuizScored: (
     entry: Omit<HistoryEntry, "at">,
     missed?: Question[],
-    answered?: { id: string; correct: boolean }[],
+    answered?: { id: string; correct: boolean; confidence?:string }[],
   ) => number;
 }) {
   // Each attempt draws a fresh sample from the stage's pool, so retaking is a
@@ -413,6 +417,7 @@ export function ModuleView({
     [module.id, quizAttempt],
   );
   const [answers, setAnswers] = useState<Record<string, number>>({});
+  const [confidence,rate]=useState<Record<string,string>>({});
   const [quizSubmitted, setQuizSubmitted] = useState(false);
   const [scenarioAnswers, setScenarioAnswers] = useState<Record<string, number>>({});
   const [scenariosChecked, setScenariosChecked] = useState<Record<string, boolean>>({});
@@ -444,6 +449,7 @@ export function ModuleView({
     const missed = quizQuestions.filter((question) => answers[question.id] !== question.answer);
     const answered = quizQuestions.map((question) => ({
       id: question.id,
+      confidence:confidence[question.id],
       correct: answers[question.id] === question.answer,
     }));
     setResurfaced(
@@ -455,6 +461,7 @@ export function ModuleView({
 
   const retryQuiz = () => {
     setAnswers({});
+    rate({});
     setQuizSubmitted(false);
     setQuizChased(false);
     setRevisit([]);
@@ -498,6 +505,7 @@ export function ModuleView({
   const StageIllustration = stageIllustrations[module.illustration?.includes(":") ? module.illustration : `${manifest.id}:${module.id}`] ?? GenericStageIllustration;
   const authoredVisual = module.visualAssetId ? assets.find((asset) => asset.id === module.visualAssetId) : undefined;
   const activeSection = useActiveSection(module.sections.map((_, index) => sectionId(module.id, index)));
+  const previous=useReadingPlace(module,activeSection);
   const readingProgress = useReadingProgress();
   const stageState = masteryState(progress, module.scenarios.length);
   // Stages that appear in a worked case get a direct pointer to it, so the
@@ -521,6 +529,7 @@ export function ModuleView({
         <ArrowLeft size={17} aria-hidden="true" /> Course map
       </button>
 
+      {previous&&!progress.lessonRead&&<button className="text-button no-print" onClick={()=>scrollToSection(sectionId(module.id,previous.part))}>Resume reading: {previous.heading}</button>}
       <header className="module-hero">
         <div className="module-index" aria-hidden="true">
           {String(module.number).padStart(2, "0")}
@@ -565,7 +574,7 @@ export function ModuleView({
             </li>
             <li className={stageState.apply ? "is-done" : ""}>
               {stageState.apply && <Check size={14} aria-hidden="true" />}
-              <strong>{module.scenarios.length}</strong> scenarios
+              <strong>{module.scenarios.length}</strong> {module.scenarios.length===1?"scenario":"scenarios"}
             </li>
           </ul>
 
@@ -611,7 +620,7 @@ export function ModuleView({
           <span className="eyebrow">In this section</span>
           <ol>
             {module.sections.map((section, index) => (
-              <li key={section.heading}>
+              <li key={sectionId(module.id,index)}>
                 <button
                   className={activeSection === sectionId(module.id, index) ? "active" : ""}
                   aria-current={activeSection === sectionId(module.id, index) ? "true" : undefined}
@@ -626,13 +635,13 @@ export function ModuleView({
 
       <div className="lesson-sections">
         {module.sections.map((section, index) => (
-          <section key={section.heading} id={sectionId(module.id, index)} className="lesson-section">
+          <section key={sectionId(module.id,index)} id={sectionId(module.id, index)} className="lesson-section">
             <div className="section-count" aria-hidden="true">
               {String(index + 1).padStart(2, "0")}
             </div>
             <div>
               <h2>{section.heading}</h2>
-              <LessonBody text={section.body} />
+              <LessonNotes m={module} index={index}/>
               {section.bullets && (
                 <ul>
                   {section.bullets.map((bullet) => (
@@ -741,6 +750,11 @@ export function ModuleView({
               onSelect={(choice) => setAnswers((current) => ({ ...current, [question.id]: choice }))}
               submitted={quizSubmitted}
             />
+            {answers[question.id]!==undefined && !quizSubmitted && <label className="confidence">Confidence (optional)
+              <select value={confidence[question.id]??""} onChange={e=>rate({...confidence,[question.id]:e.target.value})}>
+                <option value="">Skip</option><option value="sure">Confident</option><option value="unsure">Unsure or guessing</option>
+              </select></label>}
+            {quizSubmitted && confidence[question.id] && <p>{confidence[question.id]==="sure" ? answers[question.id]!==question.answer?"You felt confident here. Check which assumption led to this choice.":"Your confidence matched this answer." : "Try explaining this answer in your own words."}</p>}
           </div>
         ))}
         {!quizSubmitted ? (
@@ -805,7 +819,7 @@ export function ModuleView({
         <span className="eyebrow">Decision scenarios</span>
         <h2>Apply the judgement</h2>
         <p>
-          Both scenarios must be answered correctly to complete the Apply requirement.{" "}
+          {module.scenarios.length===1?"Answer the scenario correctly to complete the Apply requirement.":"Both scenarios must be answered correctly to complete the Apply requirement."}{" "}
           {progress.scenariosCorrect.length}/{module.scenarios.length} correct so far.
         </p>
         {module.scenarios.map((scenario, index) => (
@@ -838,6 +852,7 @@ export function ModuleView({
         ))}
       </section>
 
+      {module.simulation&&<DecisionPractice exercise={module.simulation}/>}
       <section className="assignment-panel">
         <span className="eyebrow">Apply it to your work</span>
         <h2>{module.assignment.title}</h2>

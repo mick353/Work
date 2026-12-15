@@ -50,7 +50,7 @@ export type HistoryEntry = {
  * can be designed well and still be uncalibrated; this is the evidence that
  * distinguishes the two.
  */
-export type ItemStat = { seen: number; correct: number };
+export type ItemStat = { seen: number; correct: number; lastCorrect?:boolean; confidence?:string };
 export type ItemStatMap = Record<string, ItemStat>;
 
 export type ProgressMap = Record<string, ModuleProgress>;

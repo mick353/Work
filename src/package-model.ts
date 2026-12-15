@@ -75,6 +75,7 @@ export type Assignment = {
 };
 
 export type Module = {
+  simulation?: import("./decisions").Simulation;
   id: string;
   number: number;
   title: string;
@@ -105,6 +106,7 @@ export type Source = {
   altLabel?: string;
   note: string;
   checked?: string;
+  reviewBy?: string;
 };
 
 export type FlashcardKind = "definition" | "application" | "discrimination";
@@ -252,6 +254,7 @@ export type CourseAsset = {
 export type PackageStatus = "draft" | "in-development" | "available" | "retired";
 
 export type PackageManifest = {
+  format?: "awareness";
   /** Version of this data contract. */
   schemaVersion: typeof PACKAGE_SCHEMA_VERSION;
   /** Version of the course content, independent of the player release. */

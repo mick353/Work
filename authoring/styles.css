@@ -661,3 +661,32 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-
   html { scroll-behavior: auto; }
   * { transition-duration: .01ms !important; animation-duration: .01ms !important; }
 }
+
+/* On-demand tools; no extra step in the main authoring path. */
+.workshop-tools {color:var(--ink);border:0;border-radius:18px;width:min(860px,96vw);max-width:96vw;max-height:90dvh;padding:0;box-shadow:var(--shadow);overflow-wrap:anywhere}
+.workshop-tools::backdrop {background:#15332de0}
+.workshop-tools>header {position:sticky;top:0;z-index:2;display:flex;align-items:center;justify-content:space-between;padding:.85rem 1.25rem;background:#eff4ea}
+.workshop-tools h2 {margin:0;color:var(--forest-900);font-size:1.35rem}
+.workshop-tools fieldset {min-width:0;padding:clamp(.8rem,3vw,1.6rem);border:0;margin:0}
+.workshop-tools article,.section-ops {border-block-start:1px solid var(--line);padding-block:1rem}
+.workshop-tools article p {margin:.45rem 0}
+.workshop-tools p,.section-ops p,.workshop-tools li {font-size:.94rem;line-height:1.6}
+.workshop-tools h3 {font-size:1.35rem;margin:1.4rem 0 .5rem}
+.workshop-tools h4 {font-size:1.08rem}
+.workshop-tools label {display:grid;gap:.4rem;margin:.85rem 0;min-width:0;font-weight:650}
+.workshop-tools :is(input,select) {width:100%;min-width:0;max-width:100%;padding:.7rem;border:1px solid var(--line-strong);border-radius:8px;background:white;color:var(--ink)}
+.workshop-tools summary,.section-ops summary {cursor:pointer;color:var(--forest-900);font-weight:700;padding:.5rem 0}
+.wt-nav,.wt-actions {display:flex;align-items:center;gap:.55rem;flex-wrap:wrap;margin:.55rem 0}
+.wt-nav button {background:white;border:1px solid var(--line-strong);color:var(--forest-900);border-radius:8px;font-size:.85rem;padding:.6rem .75rem;font-weight:650}
+.wt-nav [aria-pressed=true] {background:var(--forest-900);color:white}
+.wt-fields {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,16rem),1fr));gap:1rem}
+.wt-preview {max-width:100%;overflow:auto;background:var(--canvas);padding:.5rem}
+.wt-preview iframe {display:block;border:1px solid var(--line);margin:auto}
+.topbar .tools-open {order:3;flex-shrink:0}
+.topbar>div:first-of-type {min-width:0;margin-right:auto}
+.topbar {gap:.7rem}
+@media(max-width:740px){.topbar-meta {display:none}.topbar{align-items:center}.tools-open {padding:.45rem}.workshop-tools *{scroll-margin-top:5rem}}
+
+.branching label {display:block;font-weight:650;margin-block:.8rem}
+.branching fieldset {border:1px solid var(--line);border-radius:12px;min-width:0;margin:1rem 0;padding:1rem}
+.branching textarea {display:block;width:100%;border:1px solid var(--line-strong);border-radius:8px;padding:.65rem;font-weight:400}

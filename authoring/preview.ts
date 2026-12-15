@@ -17,7 +17,7 @@ export function sectionPreview(entry: TrainingPackage, sectionId: string) {
   assets?.forEach(a => { if (a.sourceId) ids.add(a.sourceId); });
   const one = refreshLinks({
     manifest: { ...entry.manifest, status: "draft" },
-    qualityProfile: workshopQualityProfile(1),
+    qualityProfile: workshopQualityProfile(1,entry.manifest.format==="awareness"),
     content: { ...c, modules:[section], sources:c.sources.filter(s => ids.has(s.id)),
       slides, assets, slideCount: slides.length, diagnosticQuestions:c.diagnosticQuestions.filter(belongs),
       flashcards:c.flashcards.filter(belongs), glossary:c.glossary.filter(belongs), contrasts:c.contrasts.filter(belongs),

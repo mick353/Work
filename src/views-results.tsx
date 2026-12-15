@@ -1,4 +1,6 @@
-import { CONTENT_REVIEWED, diagnosticQuestions, flashcards, manifest, modules, practiceQuestions } from "./content";
+import {Portfolio} from "./journal";
+import {FocusPractice} from "./focus-practice";
+import { CONTENT_REVIEWED, supplementaryQuestions, diagnosticQuestions, flashcards, manifest, modules, practiceQuestions } from "./content";
 import { useMemo, useState } from "react";
 import { ChevronRight, Printer, TrendingUp } from "lucide-react";
 import type { Question } from "./package-model";
@@ -11,6 +13,7 @@ import { EmptyState, PageIntro } from "./components";
 const stageColour = (n: number) => `var(--accent-${n})`;
 
 export function Results({
+  capstone,salt,
   progress,
   reviews,
   history,
@@ -19,6 +22,8 @@ export function Results({
   practiceBest,
   navigate,
 }: {
+  capstone:Record<string,string>;
+  salt:string;
   progress: ProgressMap;
   reviews: ReviewMap;
   history: HistoryEntry[];
@@ -154,7 +159,7 @@ export function Results({
    */
   const itemView = useMemo(() => {
     const all = new Map<string, Question>();
-    for (const question of [...practiceQuestions, ...diagnosticQuestions]) all.set(question.id, question);
+    for (const question of [...practiceQuestions,...supplementaryQuestions,...diagnosticQuestions]) all.set(question.id, question);
 
     const rows = Object.entries(itemStats)
       .map(([id, stat]) => {
@@ -249,6 +254,8 @@ export function Results({
         body="Best scores, where the effort is going, whether it is sticking, and what is ready to revisit. Everything here is computed from your own attempts on this device."
       />
 
+      <Portfolio capstone={capstone} progress={progress} navigate={navigate}/>
+      <FocusPractice stats={itemStats} progress={progress} salt={salt}/>
       {nothingYet ? (
         <EmptyState
           illustration={<IllusEmptyResults />}
@@ -271,7 +278,7 @@ export function Results({
             />
             <div className="results-stats">
               <div>
-                <strong>{lifetimeAccuracy || "—"}{lifetimeAccuracy ? "%" : ""}</strong>
+                <strong>{lifetimeTotal ? lifetimeAccuracy+"%" : "—"}</strong>
                 <span>Practice accuracy</span>
                 <small>{lifetimeCorrect} correct of {lifetimeTotal} answered in section and mixed practice</small>
               </div>
@@ -286,7 +293,7 @@ export function Results({
                 <small>Distinct dates recorded on this device—not a target or streak</small>
               </div>
               <div>
-                <strong>{practiceBest || "—"}{practiceBest ? "%" : ""}</strong>
+                <strong>{practiceBest || history.some(h=>h.kind==="practice") ? practiceBest+"%" : "—"}</strong>
                 <span>Best mixed practice</span>
                 <small>Interleaved questions across the course</small>
               </div>
@@ -463,7 +470,7 @@ export function Results({
               </dl>
 
               <table className="record-table">
-                <caption>Per-section outcome. Demonstration requires {MASTERY_QUIZ_THRESHOLD}% on the knowledge check and both decision scenarios correct. Reading and reflection are a separate personal study record.</caption>
+                <caption>Per-section outcome. Demonstration requires {MASTERY_QUIZ_THRESHOLD}% on the knowledge check and {modules.every(m=>m.scenarios.length===2)?"both decision scenarios":"all required decisions"} correct. Reading and reflection are a separate personal study record.</caption>
                 <thead>
                   <tr>
                     <th scope="col">Section</th>

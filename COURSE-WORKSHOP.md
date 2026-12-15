@@ -6,11 +6,28 @@ The trainer-facing authoring tool for Product Practice courses.
 - **From a copied repository:** open `Course-Authoring-Studio.html` in a modern browser.
 - **Trainer feedback:** [Give Course Workshop feedback](https://mick353.github.io/Work/trainer-feedback/) — also linked inside the Course Workshop sidebar. Responses are recorded in a separate owner-managed Cloudflare service; the browser does not transfer the current draft or its course content. The [owner review dashboard](https://mick353.github.io/Work/trainer-feedback/review.html) requires a privately held review key documented in the [trainer feedback operations runbook](TRAINER-FEEDBACK-OPERATIONS.md). Confirm workplace approval before colleagues submit information to the external service.
 
-Both are the same self-contained application. No account or application server is required for authoring. Drafts autosave to a Workshop-specific IndexedDB store in that browser, which has enough capacity for embedded decks and images, and are not uploaded by the application. Smaller drafts are also mirrored to the current Workshop v2 `localStorage` key as a fallback. Use **Save/share complete draft** to move work to another computer or retain a deliberate checkpoint. The downloaded filename records the course id, content version, draft revision and local save date/time so multiple checkpoints remain distinguishable.
+Both are the same self-contained application. No account or application server is required for authoring. Drafts autosave to a Workshop-specific IndexedDB store in that browser, subject to the device’s available space and browser quota, and are not uploaded by the application. Smaller drafts are also mirrored to the current Workshop v2 `localStorage` key as a fallback. Use **Save/share complete draft** to move work to another computer or retain a deliberate checkpoint. The downloaded filename records the course id, content version, draft revision and local save date/time so multiple checkpoints remain distinguishable.
 
 Course Workshop and the learner player share the DEWR-aligned colour and Aptos typography system described in [DEWR-VISUAL-THEME.md](DEWR-VISUAL-THEME.md). Aptos is used when it is installed on the device; Segoe UI and Arial remain offline-safe fallbacks. The visual treatment does not change draft content, release gates or exported-course behaviour.
 
 The online Workshop is public, but it contains no draft or course content from its users. A course becomes public only when its approved output is deliberately added to a public repository or public host.
+
+## Course tools
+
+Use **Course tools** in the draft header. The usual seven screens still work without opening it.
+
+- **My courses** lists saved drafts in this browser. Wait for the saved message before closing the tab. Give a checkpoint a name before a major edit or deck replacement. Up to five automatic copies capture earlier edits and structural changes per draft. Restoring creates a separate draft with a different course identity and no current approvals. To resume the same course use **Open**, not Restore. A downloaded JSON travels with the current draft, not your library or checkpoints.
+- **New from a plan** creates editable headings for short awareness, standard training, practical skills, policy and procedure, or advanced development. Only short awareness changes the minimums: 60 body words, 25 worked-answer words and one applied decision per section. Four knowledge questions and the usual source, reinforcement and approval requirements still apply. Choose this only for a narrow outcome.
+- **Reuse content** draws from any saved course, checkpoint or draft JSON. Choose a section or a single question for the current bank. New identities keep assessments separate. Section transfers include supporting material and embedded pages, not course-wide activities. Recheck slide numbers, written references and source rights. **Teach → Organise this section** moves or duplicates a section within the current course. Duplicating within a course keeps references to the same slides. Lesson parts and primary questions also have move and duplicate controls.
+- **Compare** displays differences between a saved or uploaded course and the current draft. Positions are compared, so moving a section can show many changes. Nothing is merged.
+- **Review copy** generates a read-only HTML worksheet of the lessons and assessment material. Save a named checkpoint first. The reviewer types comments, downloads a comments JSON and returns it to the author. Open that file under Review copy against the same course content. Retain the file separately. This does not establish identity, review optional resources in full or grant approval.
+- **Teaching checks** highlights repeated prompts, gaps in shared terminology and source check dates. Read the actual tasks and check the intended outcome. These suggestions do not determine correctness.
+- **Device preview** shows the real learner player at common widths with text enlargement. Use an actual device and assistive technology for final testing.
+- **Facilitate** lets you step through the scenarios with a group and reveal reasoning. The printable trainer guide and reviewer worksheet contain answers. Keep them separate from learner files.
+
+Set a course reminder in **My courses** and optional source dates in **Course setup**. Reminders are local, not sent by email; an overdue source is advisory. Changing its URL, publisher or title clears the check date.
+
+Optional [decision simulations](BRANCHING-DECISION-PRACTICE.md) live in **Teach**, below the scored scenarios. Leave this closed if the section does not need one. Learners can save a highlight, notes and bookmarks in the lesson, use optional confidence ratings and try focused practice in Results. Their portfolio can include a workplace plan and selected written work. It is not a certificate or a substitute for a progress backup.
 
 ## Trainer workflow
 
@@ -68,7 +85,7 @@ The complete editable profile includes:
 - one optional PNG/JPEG/WebP visual per course section, with required alternative text and optional caption/source;
 - asset-capable local autosave, draft backup/restore, live checks and the shared learner preview.
 
-The Workshop uses a deliberately light baseline for new courses: at least 120 body words and a 50-word worked answer per course section, alongside four knowledge questions, two applied scenarios, the three review-card kinds, a glossary entry and a practice contrast. These are stub checks, not a claim that word count proves quality. A reviewed course can set a more demanding, course-specific profile where that is genuinely justified.
+Except for short awareness, the Workshop uses this baseline for new courses: at least 120 body words and a 50-word worked answer per course section, alongside four knowledge questions, two applied scenarios, the three review-card kinds, a glossary entry and a practice contrast. These are stub checks, not a claim that word count proves quality. A reviewed course can set a more demanding, course-specific profile where that is genuinely justified.
 
 Direct PowerPoint parsing is deliberately not built into the browser. Save the deck as PDF, or export its slides as PNG/JPEG/WebP, before import. SVG upload is excluded because the exported package treats media as inert images and does not accept script-capable image content.
 
@@ -208,6 +225,7 @@ Source links are trainer-authored package data. The package boundary accepts onl
 ```bash
 npm run build:authoring   # writes the offline and docs/course-workshop copies
 npm run verify:authoring  # typecheck, build and browser/output checks
+npm run qa:advanced       # local course library, handover, simulations and learner tools
 npm run qa:release        # inspection, install, host, tamper and nested-cache checks
 npm run verify            # the full learner, export, Workshop and release suite
 ```

@@ -260,7 +260,7 @@ export function Practice({
         <PageIntro
           eyebrow="Interleaved practice"
           title="Make the frameworks compete"
-          body={`Ten questions drawn at random from ${practiceQuestions.length} across strategy, discovery, measurement, delivery, roles and government. Choosing between similar ideas builds discrimination — which is why the questions are mixed rather than grouped by course section.`}
+          body={`${Math.min(PRACTICE_SIZE,practiceQuestions.length)} questions drawn from ${practiceQuestions.length} across this course. Practise deciding which idea fits each situation.`}
         />
         <div className="practice-launch">
           <Brain size={42} aria-hidden="true" />
@@ -269,7 +269,7 @@ export function Practice({
             <span>{best ? `${best}%` : "No attempt yet"}</span>
           </div>
           <button className="primary" onClick={start}>
-            Start ten questions
+            {practiceQuestions.length>=10?"Start ten questions":"Start "+practiceQuestions.length+" questions"}
           </button>
         </div>
       </div>

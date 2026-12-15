@@ -2528,3 +2528,20 @@ p { color: var(--muted); line-height: 1.65; }
 .curriculum-version-dialog .dialog-kicker { color: var(--brand-strong); font-size: 12px; font-weight: 800; letter-spacing: .11em; text-transform: uppercase; }
 .curriculum-version-dialog .dialog-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 22px; }
 .curriculum-version-dialog .dialog-actions button { min-height: 44px; }
+
+/* Optional practice and personal work stay out of the printed course record. */
+.personal {margin-block:1.2rem;padding:clamp(.85rem,2vw,1.5rem);border:1px solid var(--line);border-radius:14px;color:var(--ink);overflow-wrap:anywhere;line-height:1.6}
+.personal summary {cursor:pointer;color:var(--ink);font-weight:700;padding:.45rem 0}
+.personal details {margin-block:.75rem}
+.personal article {border-block-start:1px solid var(--line);padding:1rem 0}
+.personal p {margin:.6rem 0}
+.personal button {margin:.45rem .5rem .45rem 0;max-width:100%;white-space:normal;text-align:left}
+.personal input:not([type]), .personal textarea,.confidence select {color:var(--ink);background:var(--surface-alt);border:1px solid var(--muted);border-radius:7px;padding:.65rem;max-width:100%;font:inherit}
+.personal input:not([type]),.personal textarea {width:100%;display:block}
+.personal label:not(.answer-option),.confidence {display:block;margin:.8rem 0;font-size:1rem}
+.confidence select {margin-left:.5rem}
+.lesson-tools {padding:.3rem .85rem;border-radius:8px;background:var(--surface-alt)}
+.decision-lab {border-inline-start:5px solid var(--brand)}
+.decision-lab .secondary {display:block;margin:1rem 0;line-height:1.5}
+.lesson-section mark {background:#fee69a;color:#232620}
+@media print{.personal,.confidence{display:none!important}}

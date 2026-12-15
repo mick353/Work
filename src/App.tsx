@@ -89,6 +89,7 @@ import { Dashboard, Diagnostic, LearningPath, ModuleView } from "./views-learn";
 import { Practice, Review } from "./views-practice";
 import { Capstone, CaseStudies, FieldGuide, Glossary, Toolkit } from "./views-apply";
 import { Divergences, NotFound, SearchView, Settings, Sources, StorageWarning } from "./views-meta";
+import { JournalContext, cleanJournal, type Journal } from "./journal";
 import { Results } from "./views-results";
 import { Guide } from "./views-guide";
 import { WorkedExample } from "./views-exemplar";
@@ -337,6 +338,7 @@ export default function App() {
   const storageStatus = useStorageStatus();
   const salt = useSalt();
 
+  const [journal,setJournal,overwriteJournal]=useStoredState<Journal>("journal",{});
   const [progress, setProgress, overwriteProgress] = useStoredState<ProgressMap>("progress", {});
   const [reviews, setReviews, overwriteReviews] = useStoredState<ReviewMap>("reviews", {});
   const [toolkit, setToolkit, overwriteToolkit] = useStoredState<TextMap>("toolkit", {});
@@ -345,7 +347,7 @@ export default function App() {
   const [practiceBest, setPracticeBest, overwritePracticeBest] = useStoredState<number>("practice-best", 0);
   const [studyDays, setStudyDays, overwriteStudyDays] = useStoredState<string[]>("study-days", []);
   const [history, setHistory, overwriteHistory] = useStoredState<HistoryEntry[]>("history", []);
-  const [briefId, setBriefId] = useStoredState<string>("capstone-brief", capstoneBriefs[0]?.id ?? "");
+  const [briefId, setBriefId, overwriteBriefId] = useStoredState<string>("capstone-brief", capstoneBriefs[0]?.id ?? "");
   const [itemStats, setItemStats, overwriteItemStats] = useStoredState<ItemStatMap>("item-stats", {});
   const [collapsedNav, setCollapsedNav] = useStoredState<Record<string, boolean>>(
     NAV_STATE_KEY,
@@ -390,7 +392,7 @@ export default function App() {
    * that grows silently is indistinguishable from one that does not work.
    */
   const recordAttempt = useCallback(
-    (entry: Omit<HistoryEntry, "at">, missed: Question[] = [], answered: { id: string; correct: boolean }[] = []) => {
+    (entry: Omit<HistoryEntry, "at">, missed: Question[] = [], answered: { id: string; correct: boolean; confidence?:string }[] = []) => {
       recordStudyDay();
       // Capped so a heavy user cannot grow local storage without bound.
       setHistory((current) => [...current, { ...entry, at: Date.now() }].slice(-400));
@@ -401,7 +403,7 @@ export default function App() {
           const next = { ...current };
           for (const item of answered) {
             const prior = next[item.id] ?? { seen: 0, correct: 0 };
-            next[item.id] = { seen: prior.seen + 1, correct: prior.correct + (item.correct ? 1 : 0) };
+            next[item.id] = { lastCorrect:item.correct, confidence:item.confidence, seen: prior.seen + 1, correct: prior.correct + (item.correct ? 1 : 0) };
           }
           return next;
         });
@@ -538,6 +540,8 @@ export default function App() {
     (result: BackupParseResult) => {
       if (!result.ok) return;
       const { payload } = result;
+      overwriteJournal(cleanJournal(payload.journal));
+      if (payload.briefId && capstoneBriefs.some(b=>b.id===payload.briefId)) overwriteBriefId(payload.briefId);
       overwriteProgress(payload.progress as ProgressMap);
       overwriteReviews(payload.reviews as ReviewMap);
       overwriteToolkit((payload.toolkit ?? {}) as TextMap);
@@ -549,7 +553,7 @@ export default function App() {
       overwriteItemStats((payload.itemStats ?? {}) as ItemStatMap);
     },
     [
-      overwriteProgress,
+      overwriteJournal,overwriteBriefId,overwriteProgress,
       overwriteReviews,
       overwriteToolkit,
       overwriteCapstone,
@@ -608,7 +612,7 @@ export default function App() {
   }, [navigate, shortcutsOpen]);
 
   const handleReset = useCallback(() => {
-    clearStored();
+    if (!clearStored()) {window.alert("Could not clear this course. Check browser storage.");return;}
     window.location.hash = "";
     window.location.reload();
   }, []);
@@ -661,7 +665,7 @@ export default function App() {
     );
   } else if (view === "results") {
     content = (
-      <Results
+      <Results capstone={capstone} salt={salt}
         progress={progress}
         reviews={reviews}
         history={history}
@@ -703,6 +707,7 @@ export default function App() {
         practiceBest={practiceBest}
         history={history}
         itemStats={itemStats}
+        journal={journal} briefId={briefId}
         salt={salt}
         onImport={handleImport}
         onReset={handleReset}
@@ -746,7 +751,7 @@ export default function App() {
       packagePosition={trainingPackages.findIndex((entry) => entry.manifest.id === packageId) + 1}
       packageCount={trainingPackages.length}
     >
-      {content}
+      <JournalContext.Provider value={{journal,set:setJournal}}>{content}</JournalContext.Provider>
     </Shell>
     </SlideViewerProvider>
   );

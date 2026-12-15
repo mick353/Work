@@ -367,7 +367,7 @@ export function writeStored(key: string, value: unknown): boolean {
 export function clearStored(): boolean {
   try {
     Object.keys(window.localStorage)
-      .filter((key) => key.startsWith(STORAGE_PREFIX) || key.startsWith(LEGACY_STORAGE_PREFIX))
+      .filter((key) => !!activePackageId && key.startsWith(storageKey("")))
       .forEach((key) => window.localStorage.removeItem(key));
     return true;
   } catch {
@@ -554,6 +554,9 @@ export type BackupPayload = {
   practiceBest?: unknown;
   history?: unknown;
   itemStats?: unknown;
+  journal?: unknown;
+  courseId?: string;
+  briefId?: string;
   salt?: unknown;
 };
 
@@ -585,6 +588,8 @@ export function parseBackup(raw: string): BackupParseResult {
       error: `That backup was made by a newer version (v${candidate.version}). Update the app first.`,
     };
   }
+  if(candidate.courseId && activePackageId && candidate.courseId!==activePackageId)
+    return {ok:false,error:"This backup belongs to another course. Switch courses before restoring."};
   const isRecord = (value: unknown) => typeof value === "object" && value !== null && !Array.isArray(value);
   if (!isRecord(candidate.progress) || !isRecord(candidate.reviews)) {
     return { ok: false, error: "That backup is missing its progress or review data." };
@@ -604,6 +609,9 @@ export function parseBackup(raw: string): BackupParseResult {
       studyDays: Array.isArray(candidate.studyDays) ? candidate.studyDays : [],
       practiceBest: typeof candidate.practiceBest === "number" ? candidate.practiceBest : 0,
       // Absent in v1 backups; an empty log is the correct migration.
+      itemStats: isRecord(candidate.itemStats) ? candidate.itemStats : {},
+      journal: candidate.journal,
+      briefId: typeof candidate.briefId==="string" ? candidate.briefId : undefined,
       history: Array.isArray(candidate.history) ? candidate.history : [],
       salt: typeof candidate.salt === "string" ? candidate.salt : undefined,
     },

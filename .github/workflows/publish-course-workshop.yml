@@ -8,6 +8,7 @@ on:
       - "authoring/**"
       - "scripts/build-authoring.mjs"
       - "scripts/authored-player.mjs"
+      - "scripts/player-jsx.mjs"
       - "src/**"
       - "public/courses/**"
       - ".github/workflows/publish-course-workshop.yml"

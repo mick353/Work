@@ -625,7 +625,10 @@ const totalMinutes = bank.modules.reduce((sum, module) => sum + module.minutes, 
 
     check(
       `${label} retains sufficient questions and scenarios per stage`,
-      entry.content.modules.every((module) => module.questions.length >= profile.minimumKnowledgeQuestionsPerStage && module.scenarios.length === profile.scenariosPerStage),
+      entry.content.modules.every((module) => module.questions.length >= profile.minimumKnowledgeQuestionsPerStage &&
+        (module.scenarios.length === profile.scenariosPerStage ||
+          // A short course can reuse a standard section without dropping a scored decision.
+          (entry.manifest.format === "awareness" && profile.scenariosPerStage === 1 && module.scenarios.length === 2))),
       entry.content.modules.map((module) => `${module.id}:${module.questions.length}q/${module.scenarios.length}s`).join(" "),
     );
     const thinModels = entry.content.modules.filter((module) => words(module.assignment.modelAnswer) < profile.minimumAssignmentWords);
