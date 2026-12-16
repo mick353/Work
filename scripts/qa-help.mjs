@@ -71,11 +71,58 @@ try {
   const tools = panel.locator("summary").filter({hasText:/^Course tools$/});
   if (!(await tools.locator("..").evaluate(el => el.open))) await tools.click();
   check(await panel.locator("details").filter({has: p.locator("summary", {hasText:/^Course tools$/})}).locator(".help-link").count() === 11, "All course tools are linked");
-  await btn(panel, "Compare").click();
+  await btn(panel, "Compare versions").click();
   await p.locator(".workshop-tools h3").filter({ hasText:"Compare" }).waitFor();
   await p.locator(".wt-hint summary").click();
   check((await p.locator(".wt-hint").innerText()).includes("does not merge"), "Tool link and contextual tip");
   await btn(p.locator(".workshop-tools"), "Close").click();
+  const directory=p.locator(".workshop-tools");
+  const openTools=btn(p,"Course tools");
+  await openTools.focus();
+  await p.keyboard.press("Enter");
+  await directory.waitFor();
+  check(await directory.locator(".wt-choice").count()===11&&await directory.locator(".wt-directory h4").count()===5,"Every task is grouped in the directory");
+  await p.keyboard.press("Tab");
+  const search=directory.getByRole("searchbox");
+  check(await search.evaluate(el=>el===document.activeElement),"Keyboard starts at the tool search");
+  await scan("Course tools directory");
+  for(const [query,name] of [["Excel","Spreadsheet import"],["backup","My courses"],["phone","Device preview"],["comments","Reviewer feedback"]]){
+    await search.fill(query);
+    check(await btn(directory,name).isVisible(),"Find "+name+" by "+query);
+  }
+  await search.fill("nothing-matches-xyz");
+  check(await directory.getByText(/No matching tools/).isVisible(),"An empty search explains how to recover");
+  await btn(directory,"Clear").click();
+  check(await search.evaluate(el=>el===document.activeElement),"Clear returns to tool search");
+  const names=await directory.locator(".wt-choice strong").allTextContents();
+  for(const [width,height] of [[320,640],[740,360],[1366,800]]){
+    await p.setViewportSize({width,height});
+    const fits=()=>directory.evaluate(el=>el.scrollWidth<=el.clientWidth+1);
+    check(await fits(),"Directory fits "+width);
+    for(const name of names){
+      const item=btn(directory,name);
+      await item.click();
+      check(await directory.locator(".wt-title").evaluate(el=>document.activeElement===el)&&
+        (await directory.locator(".wt-title").innerText())===name&&
+        !!(await directory.locator(".wt-purpose").innerText())&&await fits(),name+" opens, explains itself and fits "+width);
+      await directory.locator(".wt-hint summary").click();
+      check(await directory.locator(".wt-hint p").isVisible()&&await fits(),name+" has an example at "+width);
+      if(width===320&&name==="Reviewer feedback")await scan("Review steps on mobile");
+      await btn(directory,"All tools").click();
+      check(await item.evaluate(el=>document.activeElement===el&&el.getBoundingClientRect().top>=el.closest("dialog").querySelector("header").getBoundingClientRect().bottom-1),name+" returns to visible trigger at "+width);
+    }
+  }
+  await search.fill("phone");
+  await btn(directory,"Device preview").click();
+  await btn(directory,"All tools").click();
+  check(await search.inputValue()==="phone","Coming back keeps the search");
+  await p.keyboard.press("Escape");
+  await directory.waitFor({state:"hidden"});
+  check(await openTools.evaluate(el=>el===document.activeElement),"Tools return keyboard focus to the editor");
+  await openTools.click();
+  await btn(directory,"Device preview").click();
+  await btn(directory,"Go to first issue").click();
+  check(await p.evaluate(()=>!document.querySelector(".workshop-tools")&&document.activeElement.matches("input,select,textarea")), "Blocked preview goes to the required field");
   await nav(0);
   await btn(p, "Explore a worked mini-course").click();
   check((await panel.innerText()).includes("Harbour Desk"), "Mini-course walkthrough opens directly");

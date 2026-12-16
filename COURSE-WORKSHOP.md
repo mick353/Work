@@ -19,7 +19,7 @@ Select **Help & guidance** in the draft header (**Help** on a smaller screen). T
 - **New to Workshop?** Choose **Explore a worked mini-course** on the first screen. *Hand over an unfinished request* follows one fictional workplace decision from the initial idea to the lesson, questions, practice and review.
 - **Try it safely.** **Preview mini-course** starts a separate learner test. **Download example draft** saves a new editable JSON with no approvals. Neither replaces your open work. Save your own draft before using **Load draft** to edit the example. Adapt the course identity, content and sources before real review.
 - **Stuck?** Open **Why can’t I export?** to see what this draft needs. It links to the first blockers, course status and release checklist. **Review & export** lists the full set. Warnings do not lock an export.
-- **Choosing a tool?** Open **Course tools** in Help to see when each tool is useful and go straight to it. Inside each tool, expand **When to use this tool** for a reminder.
+- **Choosing a tool?** Open [Course tools](#course-tools) in the header or follow a shortcut from Help. Each tool explains what it does. Select **Show an example** for a practical use.
 
 ## Pick up where you left off
 
@@ -30,34 +30,50 @@ Select **Help & guidance** in the draft header (**Help** on a smaller screen). T
 
 ## Course tools
 
-Use **Course tools** in the draft header. The usual seven screens still work without opening it.
+Select **Course tools** in the header. These tools are optional. Opening the directory does not change your draft. Search by task (try “backup”, “Excel” or “phone”) or browse the groups below. **All tools** returns to the list with your search intact. **Close** returns to the editor.
+
+**Which review?** Choose **Teaching checks** for suggestions, **Reviewer feedback** to ask a colleague for comments, or **Review & export** in the main editor to check release requirements and download the learner course.
+
+### Manage my courses
 
 - **My courses** lists saved drafts in this browser. Wait for the saved message before closing the tab. Give a checkpoint a name before a major edit or deck replacement. Up to five automatic copies capture earlier edits and structural changes per draft. Restoring creates a separate draft with a different course identity and no current approvals. To resume the same course use **Open**, not Restore. A downloaded JSON travels with the current draft, not your library or checkpoints.
-- **New from a plan** creates editable headings for short awareness, standard training, practical skills, policy and procedure, or advanced development. Only short awareness changes the minimums: 60 body words, 25 worked-answer words and one or two applied decisions per section. Four knowledge questions and the usual source, reinforcement and approval requirements still apply. Choose this only for a narrow outcome.
-- **Reuse content** draws from any saved course, checkpoint or draft JSON. Choose a section or a single question for the current bank. New identities keep assessments separate. Section transfers include supporting material and embedded pages, not course-wide activities. Recheck slide numbers, written references and source rights. **Teach → Organise this section** moves or duplicates a section within the current course. Duplicating within a course keeps references to the same slides. Lesson parts and primary questions also have move and duplicate controls.
-- **Compare** displays differences between a saved or uploaded course and the current draft. Open **Change summary** to download a short list of section moves, additions, removals and edits. The detailed list compares positions, so moving a section can show many changes. Nothing is merged.
-- **Review copy** creates a worksheet with worked answers for reviewers. See [Review and handover](#review-and-handover) for which files to send and keep.
-- **Teaching checks** highlights repeated prompts, gaps in shared terminology and source check dates. Read the actual tasks and check the intended outcome. These suggestions do not determine correctness.
-- **Device preview** shows the real learner player at common widths with text enlargement. Use an actual device and assistive technology for final testing.
-- **Facilitate** lets you step through the scenarios with a group and reveal reasoning. The printable trainer guide and reviewer worksheet contain answers. Keep them separate from learner files.
+
+Set a course reminder in **My courses** and optional source dates in **Course setup**. Reminders are local, not sent by email; an overdue source is advisory. Changing its URL, publisher or title clears the check date.
+
+### Build my course
+
+- **Start from a plan** creates editable headings for short awareness, standard training, practical skills, policy and procedure, or advanced development. Only short awareness changes the minimums: 60 body words, 25 worked-answer words and one or two applied decisions per section. Four knowledge questions and the usual source, reinforcement and approval requirements still apply. Choose this only for a narrow outcome.
 - **Course outline** gives a quick overview of the sections, outcomes and outstanding checks. Move sections, inspect the proposed order and apply it once. Check any section numbers written into your text.
+- **Reuse content** draws from any saved course, checkpoint or draft JSON. Choose a section or a single question for the current bank. New identities keep assessments separate. Section transfers include supporting material and embedded pages, not course-wide activities. Recheck slide numbers, written references and source rights. **Teach → Organise this section** moves or duplicates a section within the current course. Duplicating within a course keeps references to the same slides. Lesson parts and primary questions also have move and duplicate controls.
+
+### Edit in bulk
+
 - **Find and replace** previews matching text. Select only the fields to change. Matching ignores case and includes parts of words. An empty replacement deletes the match. Check meaning and correct answers afterwards. The tool skips source records, slides, links, identifiers and some very large fields.
 - **Spreadsheet import** accepts questions, glossary entries or cards for a chosen section. Download a CSV template, keep its headings, then open your completed UTF-8 file or paste rows with headings. Check the preview and choose **Import checked rows**. Empty slots are used first; partially written entries are not overwritten.
 
 **Spreadsheet tips:** Import one type at a time, up to 200 rows. For questions enter A, B, C or D under Correct. Put the explanation in Rationale, leave feedback for the correct option empty and explain each wrong option. For cards use definition, application or discrimination. If a row is rejected, correct it and check the preview again. Nothing is added until you confirm. Run the usual course checks afterwards.
 
-Set a course reminder in **My courses** and optional source dates in **Course setup**. Reminders are local, not sent by email; an overdue source is advisory. Changing its URL, publisher or title clears the check date.
+### Check my course
+
+- **Teaching checks** highlights repeated prompts, gaps in shared terminology and source check dates. Read the actual tasks and check the intended outcome. These suggestions do not determine correctness.
+- **Compare versions** displays differences between a saved or uploaded course and the current draft. Open **Change summary** to download a short list of section moves, additions, removals and edits. The detailed list compares positions, so moving a section can show many changes. Nothing is merged.
+- **Device preview** shows the real learner player at common widths with text enlargement. If the full preview is blocked, **Go to first issue** opens the field to fix. Use a real device and assistive technology for final testing.
+
+### Work with others
+
+- **Reviewer feedback** creates a worksheet with worked answers for reviewers. See [Review and handover](#review-and-handover) for which files to send and keep.
+- **Run a group session** lets you step through the scenarios with a group and reveal reasoning. The printable trainer guide and reviewer worksheet contain answers. Keep them separate from learner files.
 
 Optional [decision simulations](BRANCHING-DECISION-PRACTICE.md) live in **Teach**, below the scored scenarios. Leave this closed if the section does not need one. Learners can save a highlight, notes and bookmarks in the lesson, use optional confidence ratings and try focused practice in Results. Their portfolio can include a workplace plan and selected written work. It is not a certificate or a substitute for a progress backup.
 
 ## Review and handover
 
-1. **Keep the version being reviewed.** In **Course tools → My courses**, choose **Save checkpoint** and give it a recognisable name. Use **Save/share draft** to keep an editable copy outside the browser.
-2. **Send the worksheet.** Choose **Course tools → Review copy → Download review worksheet**. Send the HTML to the reviewer, not learners. Ask them to enter comments, choose **Download comments** and return the JSON file.
-3. **Save the discussion before editing.** In **Review copy**, use **Read returned comments** with the reviewed course open, then **Save to review list**. This creates a separate review checkpoint in this browser. Enter responses, tick **Resolved** where appropriate and choose **Save responses**.
+1. **Keep the version being reviewed.** In **Course tools → Reviewer feedback**, choose **Save review checkpoint**. Find the copy under **My courses → Version history** as “Before reviewer feedback”. Use **Save/share draft** to keep an editable copy outside the browser.
+2. **Send the worksheet.** Choose **Course tools → Reviewer feedback → Download review worksheet**. Send the HTML to the reviewer, not learners. Ask them to enter comments, choose **Download comments** and return the JSON file.
+3. **Save the discussion before editing.** In **Reviewer feedback**, use **Read returned comments** with the reviewed course open, then **Save to review list**. This creates a separate review checkpoint in this browser. Enter responses, tick **Resolved** where appropriate and choose **Save responses**.
 4. **Hand over the work.** Send the [editable draft](#editable-draft-json) and use **Download review notes** to send a separate text record of comments, responses and open items. Keep the original comments JSON. The text record is for reading, not importing. Deleting the review checkpoint removes its discussion from the browser.
 
-**If the course has changed:** Workshop accepts returned comments only against matching course content. Use **Compare** to check differences against the reviewed checkpoint. **Other revision** marks an existing discussion that no longer matches the open content. If the changes need review, send a fresh worksheet. The worksheet does not cover every optional resource. Test the learner preview separately. Comments do not verify identity or grant release approval.
+**If the course has changed:** Workshop accepts returned comments only against matching course content. Use **Compare versions** to check differences against the reviewed checkpoint. **Other revision** marks an existing discussion that no longer matches the open content. If the changes need review, send a fresh worksheet. The worksheet does not cover every optional resource. Test the learner preview separately. Comments do not verify identity or grant release approval.
 
 ## Trainer workflow
 

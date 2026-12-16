@@ -1,4 +1,4 @@
-import {saveReview,type ShelfItem} from "./storage";
+import {checkpoint,saveReview,type ShelfItem} from "./storage";
 import {useState,useEffect} from "react";
 import type {TrainingPackage} from "../src/package-model";
 import {download} from "./downloads";
@@ -147,7 +147,7 @@ function ReviewItem({row,digest,props}:{row:ShelfItem;digest:string;props:Review
   const [items,edit]=useState(original.items);
   const dirty=JSON.stringify(items)!==JSON.stringify(original.items);
   const update=(i:number,patch:Partial<typeof items[number]>)=>edit(items.map((item,k)=>i===k?{...item,...patch}:item));
-  return <details>
+  return <details data-discard={dirty?"Discard unsaved responses? Cancel to return and choose Save responses.":undefined}>
     <summary>{original.reviewer} · {items.filter(i=>!i.resolved).length} open · {digest===original.digest?"Matches this draft":"Other revision"} · {new Date(row.at).toLocaleDateString("en-AU")}</summary>
     {items.map((item,i)=>{
       const now=props.entry.content.modules.find(m=>m.id===item.section);
@@ -171,23 +171,36 @@ export function ReviewCopy(props:ReviewProps){
   const {entry,expected,rows,run,refresh,canWrite}=props;
   const [digest,mark]=useState("");
   useEffect(()=>{let active=true;void fingerprint(entry).then(d=>{if(active)mark(d);}).catch(()=>{});return ()=>{active=false;};},[entry]);
+  const [saved,markSaved]=useState("");
   const [result,set]=useState<{reviewer:string,comments:string[],digest:string,source:TrainingPackage}>();
   const [error,fail]=useState("");
   async function load(file:File){
     try {
       if(file.size>1000000)throw Error("Select a comments file under 1 MB.");
       const data=JSON.parse(await file.text());
+      if(data?.package || data?.manifest)throw Error("This is a course, not reviewer comments. Ask the reviewer for the JSON from Download comments.");
       if(typeof data?.reviewer!=="string" || !data.reviewer.trim() || !Array.isArray(data.comments) || !data.comments.some((x:unknown)=>typeof x==="string"&&x.trim()) || data.comments.some((v:unknown)=>typeof v!=="string")||
         data.comments.length!==entry.content.modules.length||data.digest!==await fingerprint(entry)) throw Error("Comments do not match the current course. Compare with the reviewed checkpoint.");
       set({...data,source:entry});fail("");
-    }catch(e){set(undefined);fail(e instanceof Error?e.message:String(e));}
+    }catch(e){set(undefined);fail(e instanceof SyntaxError?"This is not a comments JSON file. Ask the reviewer to use Download comments.":e instanceof Error?e.message:String(e));}
   }
   return <>
-    <p>Send a read-only HTML worksheet with the lessons, questions, feedback and worked answers. Ask for the comments JSON back. Keep a checkpoint first. This is not approval or a visual preview.</p>
+    <h4 className="wt-step">1. Send the worksheet</h4>
+    <p>Keep a copy of this version before sending it. A checkpoint stays in this browser under My courses.</p>
+    <button className="secondary" disabled={!canWrite||saved===expected} onClick={()=>run(async()=>{
+      await checkpoint(expected,"Before reviewer feedback");
+      markSaved(expected);
+      await refresh();
+    })}>Save review checkpoint</button>
+    {saved && saved===expected && <p role="status">Checkpoint saved as “Before reviewer feedback”.</p>}
+    {!canWrite&&<p>Wait for autosave before saving a checkpoint. If unavailable, use Save/share draft in the editor.</p>}
+    <p>Send the HTML to a reviewer, <strong>not learners</strong> — it includes worked answers. Ask them to enter comments and choose <strong>Download comments</strong>.</p>
     <button className="secondary" onClick={()=>void sendSheet(entry,false).catch(()=>fail("Could not generate the worksheet."))}>Download review worksheet</button>
-    <label>Read returned comments<input type="file" accept=".json" onChange={e=>{const f=e.target.files?.[0];if(f)void load(f);e.target.value="";}}/></label>
+    <h4 className="wt-step">2. Bring back their comments</h4>
+    <p>Before editing the reviewed course, open the reviewer’s <strong>comments JSON</strong> below, then choose <strong>Save to review list</strong>. Do not use Load draft. Feedback is not release approval.</p>
+    <label>Read returned comments<input type="file" disabled={result?.source===entry} accept=".json" onChange={e=>{const f=e.target.files?.[0];if(f)void run(()=>load(f));e.target.value="";}}/></label>
     {error&&<p role="alert">{error}</p>}
-    {result?.source===entry && <><strong>Comments from {result.reviewer}</strong>
+    {result?.source===entry && <div data-discard="Leave without saving the imported comments? You will need the returned file to open them again."><strong>Comments from {result.reviewer}</strong>
       {result.comments.map((comment,i)=>comment&&<article key={i}><strong>{i+1}. {entry.content.modules[i].title}</strong><p>{comment}</p></article>)}
       <button className="primary" disabled={!canWrite} onClick={()=>run(async()=>{
         await saveReview(expected,{reviewer:result.reviewer,digest:result.digest,items:result.comments.flatMap((text,i)=>{
@@ -196,9 +209,11 @@ export function ReviewCopy(props:ReviewProps){
         })});
         set(undefined);await refresh();
       })}>Save to review list</button>
-      {!canWrite&&<p>Wait for a successful local save to keep a review.</p>}</>}
-    <h3>Review list</h3>
-    <p>Saving keeps a checkpoint and comments in this browser only. Removing the checkpoint removes its notes. Keep the returned file separately. Download your responses for handover.</p>
+      <button className="secondary" onClick={()=>set(undefined)}>Dismiss imported comments</button>
+      {!canWrite&&<p>Wait for a successful local save to keep a review.</p>}</div>}
+    <h4 className="wt-step">3. Review list</h4>
+    {rows.length>0?<><p>Open a review, reply and choose <strong>Save responses</strong>. “Other revision” means the course has changed. Use <strong>Download review notes</strong> for handover.</p>
+    <p>Notes stay in this browser, not in the draft. Removing the review checkpoint deletes them. Keep the returned file separately.</p></>:<p>Saved reviews for this draft will appear here. Keep the returned file separately.</p>}
     {rows.map(row=><ReviewItem key={row.key} row={row} digest={digest} props={props}/>)}
   </>;
 }
@@ -207,8 +222,8 @@ export function Facilitator({entry}:{entry:TrainingPackage}){
   const [i,go]=useState(0);
   const m=entry.content.modules[i];
   return <>
-    <p>Use this view with a group. The downloadable trainer guide includes answers. Do not distribute it as a learner file.</p>
-    <article key={i}><strong>Section {i+1} · allow {m.minutes} minutes plus discussion</strong><h2>{m.title}</h2><p>{m.outcome}</p>
+    <p>Open a scenario, discuss the options, then select <strong>Reveal reasoning</strong>. The downloadable guide includes answers. Keep it with trainers.</p>
+    <article key={i}><strong>Section {i+1} · allow {m.minutes} minutes plus discussion</strong><h4>{m.title}</h4><p>{m.outcome}</p>
       {m.scenarios.map(q=><details key={q.id}><summary>{q.prompt||"Write a scenario first"}</summary><p>{q.context}</p><ol>{q.options.map((o,k)=><li key={k}>{o}</li>)}</ol>
         <details><summary>Reveal reasoning</summary><strong>{q.options[q.answer]}</strong><p>{q.rationale}</p></details></details>)}
       <p>Discuss: What evidence would change your decision? What will you try at work?</p>

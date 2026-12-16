@@ -1,4 +1,4 @@
-import {useState,useRef,useEffect} from "react";
+import {useState,useRef,useEffect,useLayoutEffect} from "react";
 import type {TrainingPackage, Module} from "../src/package-model";
 import {readDraft, packageForExport, createDraftLineage, EMPTY_RELEASE_CHECKLIST, type LoadedDraft} from "./draft";
 import {download,learnerHtml} from "./downloads";
@@ -7,19 +7,27 @@ import {copyQuestion, guidedCourse, plans, reuse} from "./reuse";
 import {calendarDate} from "./integrity";
 import {Coach, Compare, ReviewCopy, Facilitator} from "./review-tools";
 
-import {toolHelp} from "./help-content";
+import {ArrowLeft, X} from "lucide-react";
+import {tools, type ToolView, type ToolId} from "./course-tools";
+import {ToolDirectory} from "./ToolDirectory";
 import {Outline, FindReplace} from "./EditingTools";
 import {BulkImport} from "./BulkImport";
 import type {AuthoringIssue} from "./quality";
-const tabs=toolHelp.map(([name])=>name);
 type Props={
   go:(issue:AuthoringIssue)=>void;
-  draft:LoadedDraft; active:Module; expected:string; canWrite:boolean; ready:boolean;
-  start:number; onClose:()=>void; onOpen:(d:LoadedDraft)=>Promise<void>;
+  draft:LoadedDraft; active:Module; expected:string; canWrite:boolean; blocker?:AuthoringIssue;
+  start:ToolView; onClose:()=>void; onOpen:(d:LoadedDraft)=>Promise<void>;
   onEdit:(entry:TrainingPackage,id:string)=>void;onReviewBy:(date:string)=>void;
 };
-export function WorkshopTools({go,draft,active,expected,canWrite,ready,start,onClose,onOpen,onEdit,onReviewBy}:Props){
+export function WorkshopTools({go,draft,active,expected,canWrite,blocker,start,onClose,onOpen,onEdit,onReviewBy}:Props){
   const [tab,select]=useState(start);
+  const [query,search]=useState("");
+  const [sourceKey,setSourceKey]=useState("");
+  const heading=useRef<HTMLHeadingElement>(null);
+  const returnTo=useRef<ToolId|null>(null);
+  const alert=useRef<HTMLParagraphElement>(null);
+  const directory=tab==="directory";
+  const tool=directory?null:tools[tab];
   const [rows,setRows]=useState<ShelfItem[]>([]);
   const [note,setNote]=useState("");
   const [error,fail]=useState("");
@@ -35,11 +43,24 @@ export function WorkshopTools({go,draft,active,expected,canWrite,ready,start,onC
   const entry=draft.package;
   const id=draft.lineage.draftId;
   const refresh=()=>listShelf().then(setRows);
-  useEffect(()=>{
+  useLayoutEffect(()=>{
     const el=dialog.current!;
     el.showModal();
     return ()=>el.close();
   },[]);
+  useLayoutEffect(()=>{
+    const el=dialog.current!;
+    el.scrollTop=0;
+    const item=directory && returnTo.current
+      ? el.querySelector<HTMLButtonElement>('[data-tool="'+returnTo.current+'"]') : null;
+    if(item){
+      item.focus({preventScroll:true});
+      item.scrollIntoView({block:"nearest"});
+    }else heading.current?.focus({preventScroll:true});
+  },[tab]);
+  useEffect(()=>{
+    if(error)alert.current?.scrollIntoView({block:"nearest"});
+  },[error]);
   useEffect(()=>{
     if(!canWrite)return;
     refresh().catch(()=>fail("Local library unavailable. Keep a downloaded JSON copy."));
@@ -49,8 +70,18 @@ export function WorkshopTools({go,draft,active,expected,canWrite,ready,start,onC
     try {await action();} catch(e){fail(e instanceof Error?e.message:String(e));}
     finally {lock(false);}
   }
-  function change(i:number) {
-    dialog.current?.scrollTo(0,0);select(i);setOther(undefined);pick(0);fail("");say("");
+  function canLeave(){
+    if(busy)return false;
+    const warnings=Array.from(dialog.current?.querySelectorAll<HTMLElement>("[data-discard]")??[],el=>el.dataset.discard);
+    return !warnings.length || window.confirm([...new Set(warnings)].join("\n"));
+  }
+  function close(){if(canLeave())onClose();}
+  function change(next:ToolView) {
+    if(next==="directory" && !directory){
+      if(!canLeave())return;
+      returnTo.current=tab;
+    }
+    select(next);setOther(undefined);setSourceKey("");pick(0);fail("");say("");
   }
   const actions=(item:ShelfItem)=> <div className="wt-actions">
     <button className="secondary" disabled={!canWrite || (item.kind==="course" && item.id===id)}
@@ -64,41 +95,59 @@ export function WorkshopTools({go,draft,active,expected,canWrite,ready,start,onC
           d.release={...EMPTY_RELEASE_CHECKLIST};
         }
         await onOpen(d);
-      })}>{item.kind==="course"?item.id===id?"Open now":"Open":"Restore as copy"}</button>
+      })}>{item.kind==="course"?item.id===id?"Currently open":"Open":"Restore as copy"}</button>
     <button className="secondary" onClick={()=>run(async()=>download("checkpoint-"+item.at.replace(/[^0-9]/g,"")+".json",JSON.stringify(await openShelf(item)),"application/json"))}>Download</button>
-    <button className="secondary" onClick={()=>run(async()=>{const d=await readDraft(await openShelf(item));change(3);setOther(d.package);})}>Compare</button>
+    <button className="secondary" onClick={()=>run(async()=>{const d=await readDraft(await openShelf(item));change("compare");setOther(d.package);setSourceKey(item.key);})}>Compare</button>
     {!(item.kind==="course" && item.id===id) && <button className="secondary" disabled={!canWrite}
       onClick={()=>run(async()=>{if(confirm("Remove just this local copy of “"+item.name+"”? "+(item.reviewLog?"Its saved comments and responses will also be removed. ":"")+"Download it first. This cannot be undone.")){await forget(expected,item);await refresh();}})}>Remove</button>}
   </div>;
   const section=other?.content.modules[index];
   const earlier=rows.filter(r=>r.kind!=="course").sort((a,b)=>Number(b.id===id)-Number(a.id===id));
   const selectOther=<div className="wt-fields">
-    <label>From this browser<select value="" onChange={e=>{
+    <label>From this browser<select value={sourceKey} onChange={e=>{
       const row=rows.find(x=>x.key===e.target.value);
-      if(row) void run(async()=>{setOther((await readDraft(await openShelf(row))).package);pick(0);});
+      setOther(undefined);setSourceKey(row?.key??"");pick(0);
+      if(row) void run(async()=>{
+        try {setOther((await readDraft(await openShelf(row))).package);}
+        catch(e){setSourceKey("");throw e;}
+      });
     }}><option value="">Choose a saved course or checkpoint</option>{rows.map(r=><option key={r.key} value={r.key}>{r.name} · {r.note||r.kind} · {stamp(r.at)}</option>)}</select></label>
     <label>Or open another draft without replacing yours<input type="file" accept=".json" onChange={e=>{
       const f=e.target.files?.[0];e.target.value="";
-      if(f) void run(async()=>{setOther((await readDraft(JSON.parse(await f.text()))).package);pick(0);});
+      if(f) void run(async()=>{
+        setOther(undefined);setSourceKey("");pick(0);
+        try{setOther((await readDraft(JSON.parse(await f.text()))).package);}
+        catch(e){if(e instanceof SyntaxError)throw Error("Choose a draft JSON saved by Workshop. Your open draft has not changed.");throw e;}
+      });
     }}/></label>
   </div>;
   const preview=useRef(crypto.randomUUID());
-  return <dialog ref={dialog} className="workshop-tools" aria-labelledby="tools-heading" onCancel={e=>{e.preventDefault();if(!busy)onClose();}}>
-    <header><h2 id="tools-heading">Course tools</h2><button type="button" className="secondary" disabled={busy} onClick={onClose}>Close</button></header>
+  return <dialog ref={dialog} className="workshop-tools" aria-labelledby="tools-heading" onCancel={e=>{e.preventDefault();close();}}>
+    <header>
+      {directory?<h2 id="tools-heading">Course tools</h2>:<>
+        <h2 className="visually-hidden" id="tools-heading">Course tools</h2>
+        <button className="secondary" disabled={busy} onClick={()=>change("directory")}><ArrowLeft size={17} aria-hidden="true"/>All tools</button>
+      </>}
+      <button type="button" className="secondary" disabled={busy} onClick={close}><X size={16} aria-hidden="true"/>Close</button>
+    </header>
     <fieldset disabled={busy}>
-      <div className="wt-nav">{tabs.map((t,i)=><button key={t} type="button" aria-pressed={tab===i} onClick={()=>change(i)}>{t}</button>)}</div>
-      <h3>{tabs[tab]}</h3>
-      <details key={tab} className="wt-hint"><summary>When to use this tool</summary><p>{toolHelp[tab][1]}</p></details>
-      {error&&<p role="alert">{error}</p>}{message&&<p role="status">{message}</p>}
-      {!canWrite && (tab===0 || tab===1) && <p role="status">Wait for autosave before switching. If paused, download your draft and resolve the save warning first.</p>}
-      {tab===0&&<>
-        <p>Only in this browser. Use Save/share draft for a portable backup. Courses and recovery points may contain sensitive information. Avoid shared browser profiles.</p>
+      <h3 className="wt-title" ref={heading} tabIndex={-1}>{tool?.name??"What would you like to do?"}</h3>
+      {directory?<ToolDirectory query={query} search={search} open={change}/>:tool&&<>
+        <p className="wt-purpose">{tool.summary}</p>
+        <details key={tab} className="wt-hint"><summary>Show an example</summary><p>{tool.example}</p></details>
+      </>}
+      {error&&<p ref={alert} role="alert">{error}</p>}
+      {!canWrite && (tab==="library" || tab==="plan") && <p role="status">Wait for autosave before switching. If paused, download your draft and resolve the save warning first.</p>}
+      {tab==="library"&&<>
+        <p>These copies stay in this browser. To change devices or share a course, use <strong>Save/share draft</strong> in the editor. Avoid shared browser profiles.</p>
+        <h4>Saved courses</h4>
         {rows.filter(r=>r.kind==="course").map(r=><article key={r.key}>
           <strong>{r.name}</strong> · v{r.version} · {stamp(r.at)}
           {r.review && <p>{r.review < today()?"Review overdue":"Review by"} · {r.review}</p>}
           {actions(r)}
         </article>)}
-        <h4>Current course · {entry.manifest.title||"Untitled"}</h4>
+        <h4>Save a checkpoint · {entry.manifest.title||"Untitled training course"}</h4>
+        <p>Name this version before a major change. The optional date is a separate reminder to check the course content.</p>
         <div className="wt-fields">
           <label>Next content review (optional)<input type="date" value={draft.lineage.reviewBy??""} onChange={e=>{
             if(!e.target.value || calendarDate(e.target.value,true)) onReviewBy(e.target.value);
@@ -108,11 +157,13 @@ export function WorkshopTools({go,draft,active,expected,canWrite,ready,start,onC
         <button className="primary" disabled={!canWrite||!note.trim()} onClick={()=>run(async()=>{
           await checkpoint(expected,note.trim());await refresh();setNote("");say("Checkpoint saved.");
         })}>Save checkpoint</button>
+        {message&&<p role="status">{message}</p>}
         <h4>Version history</h4>
-        <p>Named checkpoints stay until removed. Up to five automatic copies per draft, including earlier edits and changes to course structure. Clearing site data removes local history.</p>
+        <p>Restore as copy creates a separate draft without approvals. Named checkpoints stay until removed. Up to five automatic copies per draft, including earlier edits and changes to course structure. Clearing site data removes local history.</p>
+        {!earlier.length&&<p>No earlier versions yet. Save your first checkpoint above.</p>}
         {earlier.map(r=><article key={r.key}><strong>{r.name} · {r.note}</strong><p>{stamp(r.at)} · {r.kind} · revision {r.revision}</p>{actions(r)}</article>)}
       </>}
-      {tab===1&&<>
+      {tab==="plan"&&<>
         <p>Choose a starting structure. You can change headings, add sections and supply your own examples. Nothing is pre-approved.</p>
         <label>Training format<select value={plan} onChange={e=>setPlan(+e.target.value)}>{plans.map((p,i)=><option value={i} key={p.name}>{p.name}</option>)}</select></label>
         <p>{plans[plan].hint}</p><ol>{plans[plan].steps.map(s=><li key={s}>{s}</li>)}</ol>
@@ -123,8 +174,8 @@ export function WorkshopTools({go,draft,active,expected,canWrite,ready,start,onC
           if(confirm("Start a separate draft? Your saved course stays in My courses.")) await onOpen({package:guidedCourse(plan,title,lineage.draftId),lineage,release:{...EMPTY_RELEASE_CHECKLIST}});
         })}>Create guided draft</button>
       </>}
-      {tab===2 && <>
-        <p>Copy from a saved course or draft. The original stays unchanged. Section copies include their lesson, questions, supporting practice, visuals and linked sources, not course-wide cases or capstones. Recheck slide locators and wording.</p>
+      {tab==="reuse" && <>
+        <p>Choose the source below. A copied section goes at the end of this course. It includes the lesson, questions, supporting practice, visuals and linked sources, not course-wide cases or capstones. Recheck slide locators and wording.</p>
         {selectOther}
         {section && other && <>
           <h4>{other.manifest.title}</h4>
@@ -136,20 +187,24 @@ export function WorkshopTools({go,draft,active,expected,canWrite,ready,start,onC
             <article key={q.id}>{q.prompt||"Untitled question"}<button className="secondary" onClick={()=>onEdit({...entry,content:{...entry.content,supplementaryQuestions:[...entry.content.supplementaryQuestions,copyQuestion(q,active.id)]}},active.id)}>Add to question bank</button></article>)}
         </>}
       </>}
-      {tab===3 && <>{selectOther}{other && <Compare left={packageForExport(other)} right={packageForExport(entry)}/>}</>}
-      {tab===4 && <ReviewCopy entry={entry} rows={rows.filter(r=>r.id===id && r.reviewLog)} expected={expected} canWrite={canWrite} refresh={refresh} run={run}/>}
-      {tab===5 && <Coach entry={entry}/>}
-      {tab===6 && (ready?<><p>Test the learner view at a chosen width. Increase the text size and use Tab to check controls. This is a simulation; also test real devices and assistive technology.</p>
+      {tab==="compare" && <><p>Select a version below to compare with <strong>{entry.manifest.title||"this draft"}</strong>. Comparison does not merge or replace anything.</p>{selectOther}{other && <Compare left={packageForExport(other)} right={packageForExport(entry)}/>}</>}
+      {tab==="review" && <ReviewCopy entry={entry} rows={rows.filter(r=>r.id===id && r.reviewLog)} expected={expected} canWrite={canWrite} refresh={refresh} run={run}/>}
+      {tab==="coach" && <Coach entry={entry}/>}
+      {tab==="device" && (!blocker?<><p>Choose a width and text size, then try navigating with Tab. This simulation does not replace testing on real devices.</p>
         <div className="wt-fields"><label>Preview width<select value={width} onChange={e=>size(+e.target.value)}>{[320,390,768,1024,1440].map(w=><option key={w} value={w}>{w} px</option>)}</select></label>
         <label>Text size<select value={zoom} onChange={e=>scale(+e.target.value)}>{[100,150,200].map(n=><option key={n} value={n}>{n}%</option>)}</select></label></div>
         <div className="wt-preview" role="region" tabIndex={0} aria-label="Scrollable learner preview">
           <iframe title="Learner device preview" style={{width,height:620}} srcDoc={learnerHtml(entry,preview.current).replace("</head>","<style>html{font-size:"+zoom+"%!important}</style></head>")}/>
         </div>
-      </>:<p>Resolve blocking content issues in Review &amp; export first. To try a finished section on its own, use Teach.</p>)}
-      {tab===7 && <Facilitator entry={entry}/>}
-      {tab===8 && <Outline entry={entry} activeId={active.id} onEdit={onEdit} go={go}/>}
-      {tab===9 && <FindReplace entry={entry} activeId={active.id} onEdit={onEdit}/>}
-      {tab===10 && <BulkImport entry={entry} activeId={active.id} onEdit={onEdit}/>}
+      </>:<>
+        <p>Full preview needs the required course content. You can still preview a finished section in Teach.</p>
+        <p><strong>First thing to fix:</strong> {blocker.title}</p>
+        <button className="primary" onClick={()=>go(blocker)}>Go to first issue</button>
+      </>)}
+      {tab==="facilitate" && <Facilitator entry={entry}/>}
+      {tab==="outline" && <Outline entry={entry} activeId={active.id} onEdit={onEdit} go={go}/>}
+      {tab==="replace" && <FindReplace entry={entry} activeId={active.id} onEdit={onEdit}/>}
+      {tab==="import" && <BulkImport entry={entry} activeId={active.id} onEdit={onEdit}/>}
     </fieldset>
   </dialog>;
 }

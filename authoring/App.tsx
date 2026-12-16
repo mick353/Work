@@ -68,6 +68,7 @@ import { bindReview, calendarDate, retireChecks } from "./integrity";
 import {SpotPreview} from "./SpotPreview";
 import { sectionPreview } from "./preview";
 import {DecisionEditor} from "./DecisionEditor";
+import type { ToolView } from "./course-tools";
 import { WorkshopTools } from "./WorkshopTools";
 import { moved, reuse, copyQuestion } from "./reuse";
 import { removalImpact, refreshLinks } from "./links";
@@ -790,7 +791,7 @@ export function App() {
 
   const [testRun, setTestRun] = useState(() => crypto.randomUUID());
   const [help, setHelp] = useState<HelpStart | null>(null);
-  const [tools,setTools]=useState<number|null>(null);
+  const [tools,setTools]=useState<ToolView|null>(null);
   const [editKey,bump]=useState(0);
   const [revisionKey,refreshFields]=useState(0);
   const resume=lastField(lineage.draftId,entry);
@@ -875,7 +876,7 @@ export function App() {
           <h1>Create or continue a course</h1>
           <p>Start with one decision you want someone to make at work.</p>
           <div className="wt-actions">
-            <button type="button" className="secondary" onClick={() => setTools(1)}>Start from a guided plan</button>
+            <button type="button" className="secondary" onClick={() => setTools("plan")}>Start from a guided plan</button>
             <button type="button" className="secondary" onClick={() => setHelp("worked")}>Explore a worked mini-course</button>
           </div>
         </div>
@@ -883,7 +884,7 @@ export function App() {
           <strong>Returning to a draft?</strong>
           <p>Autosave stays in this browser. Use Save/share draft to take a copy with you.</p>
           <div className="wt-actions">
-            <button type="button" className="secondary" onClick={()=>setTools(0)}>My courses &amp; history</button>
+            <button type="button" className="secondary" onClick={()=>setTools("library")}>My courses &amp; history</button>
             <button type="button" className="secondary" onClick={() => importRef.current?.click()}><Upload size={16}/>Open saved JSON</button>
           </div>
         </div>
@@ -1074,7 +1075,7 @@ npm run verify`}</code></pre>
           <div className="wt-actions">
             {[-1,1].map(step=><button className="secondary" type="button" key={step} disabled={!entry.content.modules[stage.number-1+step]} onClick={()=>setEntry(refreshLinks({...entry,content:{...entry.content,modules:moved(entry.content.modules,stage.number-1,stage.number-1+step)}}))}>{step<0?"Move earlier":"Move later"}</button>)}
             <button className="secondary" type="button" onClick={()=>{try{const next=reuse(entry,entry,stage);editCopy(next,next.content.modules.at(-1)!.id);}catch(e){setMessage(String(e));}}}>Duplicate section</button>
-            <button className="secondary" type="button" onClick={()=>setTools(2)}>Reuse from another course</button>
+            <button className="secondary" type="button" onClick={()=>setTools("reuse")}>Reuse from another course</button>
           </div>
         </details>
         <StepConnection>The active course section is the shared anchor for Teach, Reinforce, case steps and media. Changing its stable id updates those links together; changing its learner-facing title does not break them.</StepConnection>
@@ -1383,10 +1384,10 @@ npm run verify`}</code></pre>
         onClose={() => setHelp(null)}
         onIssue={issue => { setHelp(null); navigateIssue(issue); }}
         onPage={page => { setHelp(null); navigateTo(page); }}
-        onTool={index => { setHelp(null); setTools(index); }}
+        onTool={id => { setHelp(null); setTools(id); }}
         onPreview={sample => !!launchPreview(sample, "worked-" + crypto.randomUUID(), true)}/>}
       {tools!==null&&<WorkshopTools go={issue=>{setTools(null);navigateIssue(issue);}} start={tools} draft={{package:entry,release,lineage}} active={currentStage} expected={revision.current}
-        canWrite={browserReady&&!pendingSave&&!conflict} ready={contentReady} onOpen={openCourse} onEdit={editCopy} onReviewBy={reviewBy=>setLineage({...lineage,reviewBy})} onClose={()=>setTools(null)}/>}
+        canWrite={browserReady&&!pendingSave&&!conflict} blocker={issues.find(issue=>issue.severity==="error")} onOpen={openCourse} onEdit={editCopy} onReviewBy={reviewBy=>setLineage({...lineage,reviewBy})} onClose={()=>setTools(null)}/>}
       <aside className="studio-sidebar">
         <div className="studio-brand">
           <img className="department-logo" src={dewrLogoReversed} alt="Australian Government Department of Employment and Workplace Relations" />
@@ -1416,13 +1417,13 @@ npm run verify`}</code></pre>
       <main id="studio-main" className="studio-main" tabIndex={-1}>
         <header className="topbar">
           <div><span className="course-kicker">Current draft · revision {lineage.revision}</span><strong>{entry.manifest.title || "Untitled training course"}</strong></div><div className="topbar-meta"><span>v{entry.manifest.version}</span><span>{entry.content.modules.length} {pluralize(entry.content.modules.length, "section")}</span><span>{hasDurationEvidence ? `${packageForExport(entry).content.totalMinutes} min` : "Duration pending"}</span></div>
-          <button className="secondary tools-open" onClick={()=>setTools(0)}><Library size={16}/>Course tools</button>
+          <button className="secondary tools-open" onClick={()=>setTools("directory")} aria-haspopup="dialog"><Library size={16}/>Course tools</button>
           <button className="secondary help-open" aria-label="Help & guidance" aria-haspopup="dialog" onClick={() => setHelp("page")}>
             <CircleHelp size={17} aria-hidden="true"/>Help<span> &amp; guidance</span>
           </button>
         </header>
         {view!=="instructions" && <div className="edit-ribbon">
-          <button type="button" className="secondary" onClick={()=>setTools(8)}>Outline</button>
+          <button type="button" className="secondary" onClick={()=>setTools("outline")}>Outline</button>
           <button type="button" className="secondary" disabled={!history.undo} onClick={()=>stepBack("undo")}>Undo</button>
           <button type="button" className="secondary" disabled={!history.redo} onClick={()=>stepBack("redo")}>Redo</button>
           {view!=="review" && <button className="help-link" onClick={()=>nextEdit?navigateIssue(nextEdit):navigateTo("review")}>

@@ -16,7 +16,7 @@ export function Outline({entry,onEdit,go}:ToolProps & {go:(issue:AuthoringIssue)
   const changed=order.some((m,i)=>entry.content.modules[i].id!==m.id);
   return <>
     <p>Choose a destination to rearrange sections. Apply once when the order looks right. Check any numbers written into the lessons afterwards.</p>
-    {changed && <div className="wt-actions">
+    {changed && <div className="wt-actions" data-discard="Discard the proposed section order? Cancel to go back and apply it.">
       <button className="primary" onClick={()=>onEdit(refreshLinks({...entry,content:{...entry.content,modules:order}}),order[0].id)}>Apply new order</button>
       <button className="secondary" onClick={()=>arrange(entry.content.modules)}>Discard order</button>
     </div>}
@@ -86,7 +86,7 @@ export function FindReplace({entry,onEdit,activeId}:ToolProps){
       <label>Replace with<input value={value} maxLength={250} onChange={e=>{reset();replace(e.target.value);}}/></label>
     </div>
     {term.trim() && <>
-      <p role="status">{hits.length} fields would change · {selected.size} selected. {value===""?"An empty replacement removes the matched text.":""}</p>
+      <p role="status" data-discard={selected.size?"Discard the selected replacements? No course text has changed.":undefined}>{hits.length} fields would change · {selected.size} selected. {value===""?"An empty replacement removes the matched text.":""}</p>
       {hits.length>0&&<div className="wt-actions">
         <button className="secondary" onClick={()=>select(new Set(selected.size===hits.length?[]:hits.map(h=>h.path)))}>{selected.size===hits.length?"Clear selection":"Select all matches"}</button>
         <button className="primary" disabled={!selected.size} onClick={()=>{

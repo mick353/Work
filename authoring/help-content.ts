@@ -1,4 +1,4 @@
-// The quick start, tool tips and searchable guide share the same descriptions.
+import {toolIds, tools} from "./course-tools";
 export const pageHelp = {
   instructions: {
     task: "Choose a starting point",
@@ -67,20 +67,6 @@ export const pageHelp = {
 
 export type WorkshopPage = keyof typeof pageHelp;
 
-export const toolHelp = [
-  ["My courses", "Return to a saved draft or save a named checkpoint before a big change. Restore as copy keeps the original and opens a separate draft without release approval."],
-  ["New from a plan", "Start a separate draft with suggested headings. Choose Short awareness for one focused decision, or Practical skills for demonstration, practice and reflection."],
-  ["Reuse content", "Copy a section from another draft or add a question to the active section’s question bank. Check the source links afterwards. Course-wide cases and capstones stay behind."],
-  ["Compare", "Check a saved version or another trainer’s JSON against your current draft. Download a short change summary or check every difference. Comparison does not merge the two copies."],
-  ["Review copy", "Make a checkpoint. Send the read-only HTML worksheet to a reviewer. Read their comments JSON here against the unchanged draft. Save comments to the review list to track responses against a local checkpoint. Keep the original file. Comments are not approval."],
-  ["Teaching checks", "Look for repeated prompts, missing terms and sources needing review. Use the suggestions to improve the lesson, then ask someone to try it."],
-  ["Device preview", "After clearing content blockers, test narrow screens, larger text and keyboard navigation. Check a real device before release too."],
-  ["Facilitate", "Lead a group through scenarios. Ask for reasons before revealing the answer. Keep the facilitator guide with trainers because it includes answers."],
-  ["Course outline", "Move sections up or down, then apply the order. Open a section to teach it or jump to its first outstanding check. Undo reverses the last edit in this session."],
-  ["Find and replace", "Update a term consistently across lessons and questions. Check each before and after, then apply only the replacements you want."],
-  ["Spreadsheet import", "Choose a section and download a template. Paste the headings and rows or open the completed CSV. Check the preview before importing. Fill empty slots first, then add new entries."],
-] as const;
-
 export const quickStart = [
   ["Set up", "Name the course, state the goal and register your sources."],
   ["Teach and reinforce", "Build one section, its questions, assignment and review material."],
@@ -120,8 +106,8 @@ export const topics = {
   },
   tools: {
     title: "Course tools",
-    lines: toolHelp.map(([name, detail]) => name + ": " + detail),
-    keywords: "advanced features versions history",
+    lines: toolIds.map(id => [tools[id].name, tools[id].summary, tools[id].example].join(" ")),
+    keywords: "advanced features " + toolIds.map(id => tools[id].keywords).join(" "),
   },
   export: {
     title: "Why can’t I export?",
@@ -139,7 +125,7 @@ export const topics = {
       "Open saved JSON to continue on another device. Save the current course first. Agree who edits next; two copies will not merge automatically.",
       "Resume editing returns to the last recorded field in this browser when available. Undo and Redo cover up to 25 edits while this draft stays open. They never restore release approval.",
       "Before a major edit, open Course tools → My courses and save a named checkpoint. Under Version history choose Restore as copy to recover an earlier version without overwriting the original.",
-      "If another tab saved first, choose Download this copy before Reload latest. Use Compare to check differences. If local storage is unavailable, keep downloaded backups.",
+      "If another tab saved first, choose Download this copy before Reload latest. Use Compare versions to check differences. If local storage is unavailable, keep downloaded backups.",
     ],
     keywords: "restore lost backup file import share sharing crash conflict recover",
   },
@@ -158,7 +144,7 @@ export const topics = {
     lines: [
       "Trainer editing: Save/share draft downloads JSON with embedded images and slides.",
       "On Teach, preview a finished lesson part or activity, then select Back to editing. In Media, browse and assign slides without changing lesson citations.",
-      "Reviewer commenting: Course tools → Review copy produces a worksheet with answers, not a learner file.",
+      "Reviewer commenting: Course tools → Reviewer feedback produces a worksheet with answers, not a learner file.",
       "Learner studying offline: Export training HTML creates a single standalone course.",
       "Web custodian: Export hosted-course ZIP for one web address. Use the repository ZIP to install in the combined catalogue. Both include release records: send them only to authorised custodians, not learners.",
     ],

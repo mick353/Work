@@ -1,7 +1,8 @@
 import { useLayoutEffect, useRef, useState } from "react";
 import { Search, X } from "lucide-react";
 import type { AuthoringIssue } from "./quality";
-import { pageHelp, toolHelp, topics, type WorkshopPage } from "./help-content";
+import {tools, toolIds, type ToolId} from "./course-tools";
+import { pageHelp, topics, type WorkshopPage } from "./help-content";
 import { workedExample } from "./worked-example";
 import { exportDraft } from "./downloads";
 import type { TrainingPackage } from "../src/package-model";
@@ -16,7 +17,7 @@ type Props = {
   missing: string[];
   onIssue: (item: AuthoringIssue) => void;
   onPage: (view: WorkshopPage) => void;
-  onTool: (index: number) => void;
+  onTool: (id: ToolId) => void;
   onPreview: (course: TrainingPackage) => boolean;
   onClose: () => void;
 };
@@ -131,9 +132,9 @@ export function HelpPanel({ view, screens, start, issues, available, missing, on
               <button className="primary" onClick={() => onPage("review")}>Open Review &amp; export</button>
             </>}
             {topic.id === "tools" ?
-              toolHelp.map(([name, detail], i) => <div key={name}>
-                <button className="help-link" onClick={() => onTool(i)}>{name}</button>
-                <p>{detail}</p>
+              toolIds.map(id => <div key={id}>
+                <button className="help-link" onClick={() => onTool(id)}>{tools[id].name}</button>
+                <p>{tools[id].summary} {tools[id].example}</p>
               </div>) :
               topic.lines.map(line => <p key={line}>{line}</p>)}
             {topic.id === "worked" && <ExampleActions onPreview={onPreview}/>}

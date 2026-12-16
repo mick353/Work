@@ -91,7 +91,8 @@ export function BulkImport({entry,activeId,onEdit}:ToolProps){
     try{return prepare(entry,id,kind,raw);}
     catch(e){return {message:(e as Error).message};}
   },[entry,id,kind,raw]);
-  return <section>
+  return <section data-discard={raw.trim()?"Discard the spreadsheet preview? These rows have not been imported.":undefined}>
+    <p>Choose a section and content type. Use the template or paste rows with headings. Nothing changes until you choose <strong>Import checked rows</strong>.</p>
     <div className="wt-fields">
       <label>Import into section<select value={id} onChange={e=>setId(e.target.value)}>
         {entry.content.modules.map(m=><option key={m.id} value={m.id}>{m.number}. {m.title}</option>)}

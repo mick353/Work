@@ -12,9 +12,10 @@ const b=await chromium.launch({headless:true,channel:process.env.WORKSHOP_BROWSE
 let total=0;
 function test(ok,label){assert.ok(ok,label);total++;console.log("PASS "+label);}
 const errors=[];
+let cancelExit=false,exitMessage="";
 const ctx=await b.newContext({viewport:{width:1366,height:900}});
 ctx.setDefaultTimeout(9500);
-ctx.on("page",p=>{p.on("pageerror",e=>errors.push(e.message));p.on("dialog",d=>d.accept());});
+ctx.on("page",p=>{p.on("pageerror",e=>errors.push(e.message));p.on("dialog",d=>{if(cancelExit){exitMessage=d.message();return d.dismiss();}return d.accept();});});
 const p=await ctx.newPage();
 const click=(page,name)=>page.getByRole("button",{name,exact:true}).first().click();
 const download=async(page,name)=>{
@@ -44,7 +45,9 @@ try{
   await p.locator(".operation-overlay").waitFor({state:"hidden"});
   await p.locator("#manifest-title").waitFor();
   await tools();
-  await tab("Review copy");
+  await tab("Reviewer feedback");
+  await tab("Save review checkpoint");
+  await p.getByText(/Checkpoint saved as/).waitFor();
   const sheet=await download(p,"Download review worksheet");
   const reviewer=await ctx.newPage();
   await reviewer.setContent(await readFile(sheet,"utf8"));
@@ -59,6 +62,14 @@ try{
   await thread.locator("summary").click();
   await thread.getByLabel("Response").fill("Checked with owner");
   await thread.getByLabel("Resolved").check();
+  cancelExit=true;
+  await tab("All tools");
+  test(exitMessage.includes("unsaved responses")&&await thread.getByLabel("Response").inputValue()==="Checked with owner","Cancel exit retains unsaved reviewer replies");
+  exitMessage="";
+  await p.keyboard.press("Escape");
+  await p.waitForFunction(()=>document.querySelector(".workshop-tools[open]"));
+  test(exitMessage.includes("unsaved responses")&&await thread.getByLabel("Resolved").isChecked(),"Escape also protects review decisions");
+  cancelExit=false;
   await tab("Save responses");
   await thread.getByText("Responses up to date.").waitFor();
   await close();
@@ -93,10 +104,11 @@ try{
   await tab("Apply new order");
   const moved=await draft();
   test(moved.package.content.modules[1].id==="thinking"&&moved.package.content.modules[1].number===2,"Reorder keeps identity and correct numbering");
-  await tools();await tab("Review copy");
+  await tools();await tab("Reviewer feedback");
   await thread.locator("summary").click();
   test(await thread.getByLabel("Resolved").isChecked()&&(await thread.getByLabel("Response").inputValue())==="Checked with owner"&&(await thread.innerText()).includes("Other revision"),"Notes track the reviewed checkpoint through reordering and reload");
-  await tab("My courses");
+  await tab("All tools");await tab("My courses");
+  test(await p.locator("dialog article").filter({hasText:"Before reviewer feedback"}).count()===1,"Review checkpoint persists across edits and reload");
   await p.locator("dialog article").filter({hasText:"Review · Example reviewer"}).getByRole("button",{name:"Compare"}).click();
   await p.locator("dialog summary").filter({hasText:"Change summary"}).click();
   test((await readFile(await download(p,"Download change summary"),"utf8")).includes("Moved: Product thinking"),"Downloadable changes distinguish a move");
@@ -123,7 +135,7 @@ try{
       test(await p.locator("dialog [role=alert]").filter({hasText:"feedback blank"}).isVisible(),"Reject feedback that reveals the correct option");
     }
     await input.fill(headings+row+"\n"+row);
-    test(await p.locator("dialog [role=alert]").filter({hasText:"duplicate"}).isVisible()&&!(await p.getByText("Import checked rows").count()),"Reject duplicate "+kind+" before editing");
+    test(await p.locator("dialog [role=alert]").filter({hasText:"duplicate"}).isVisible()&&!(await p.getByRole("button",{name:"Import checked rows",exact:true}).count()),"Reject duplicate "+kind+" before editing");
     await input.fill(headings+row);
     if(kind==="Questions"){await fit(p,360,"Import");await axe(p,"Bulk import");await fit(p,1366,"Import");}
     await tab("Import checked rows");
