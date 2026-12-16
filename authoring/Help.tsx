@@ -82,7 +82,9 @@ export function HelpPanel({ view, screens, start, issues, available, missing, on
       topic.id === "export" ? [...missing, ...blockers.map(i => i.title)].join(" ") : ""].join(" "));
     return words.every(word => text.includes(word));
   });
-  const first = words.length ? matches[0]?.id : defaultId;
+  // A direct topic match (e.g. Excel) should open before a passing mention in the tools list.
+  const direct = matches.find(topic => words.every(word => normalise(topic.title).includes(word)));
+  const first = words.length ? (direct ?? matches[0])?.id : defaultId;
   const ordered = matches.slice().sort((a, b) => Number(b.id === first) - Number(a.id === first));
   function find(text: string) {
     results.current?.scrollTo(0, 0);
@@ -137,6 +139,7 @@ export function HelpPanel({ view, screens, start, issues, available, missing, on
                 <p>{tools[id].summary} {tools[id].example}</p>
               </div>) :
               topic.lines.map(line => <p key={line}>{line}</p>)}
+            {topic.id === "spreadsheet" && <button className="primary" onClick={()=>onTool("import")}>Open spreadsheet import</button>}
             {topic.id === "worked" && <ExampleActions onPreview={onPreview}/>}
             {topic.page && topic.page !== view && <>
               <p><strong>Example:</strong> {pageHelp[topic.page].example}</p>

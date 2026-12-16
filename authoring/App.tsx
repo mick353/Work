@@ -68,9 +68,10 @@ import { bindReview, calendarDate, retireChecks } from "./integrity";
 import {SpotPreview} from "./SpotPreview";
 import { sectionPreview } from "./preview";
 import {DecisionEditor} from "./DecisionEditor";
+import type { EditDestination } from "./EditingTools";
 import type { ToolView } from "./course-tools";
 import { WorkshopTools } from "./WorkshopTools";
-import { moved, reuse, copyQuestion } from "./reuse";
+import { moved, reuse, copyQuestion, uniqueKey } from "./reuse";
 import { removalImpact, refreshLinks } from "./links";
 import { EditableText, StableId, TableFields } from "./StructuredFields";
 import { checkEditable } from "./check-draft";
@@ -805,9 +806,14 @@ export function App() {
     refreshFields(i=>i+1);
     setMessage(kind==="undo"?"Edit undone. Review confirmations are not restored.":"Edit redone. Review confirmations are not restored.");
   }
-  const editCopy=(next:TrainingPackage,id:string)=>{
+  const editCopy=(next:TrainingPackage,id:string,destination?:EditDestination)=>{
     setTools(null);
     setEntry(next);
+    if(destination){
+      navigateIssue({id:"tool-edit",severity:"note",area:destination.area,stageId:id,targetId:destination.targetId,title:"updated content",detail:destination.message});
+      setMessage(destination.message);
+      return;
+    }
     setActiveStage(id);
     navigateTo("stages");
     setMessage("Updated the working copy. Review numbering, slide locators, wording and assessment links before releasing.");
@@ -1223,14 +1229,29 @@ npm run verify`}</code></pre>
             const items = [...diagnostics]; items[index] = next as Question; replaceStageItems("diagnosticQuestions", stage.id, items);
           }} onRemove={diagnostics.length > 1 ? () => replaceStageItems("diagnosticQuestions", stage.id, diagnostics.filter((_, itemIndex) => itemIndex !== index)) : undefined} />)}
         </Card></div>
-        <div id={`support-${stage.id}-cards`}><Card title="Review cards" eyebrow="Definition, transfer and discrimination">
-          <div className="support-grid">{cards.map((card, index) => <div className="support-card" key={card.id}><span className="pill">{card.kind}</span><InputField id={`support-${card.id}-prompt`} label="Prompt" value={card.front} onChange={(value) => { const items = [...cards]; items[index] = { ...card, front: value }; replaceStageItems("flashcards", stage.id, items); }} /><TextAreaField id={`support-${card.id}-answer`} label="Answer" value={card.back} onChange={(value) => { const items = [...cards]; items[index] = { ...card, back: value }; replaceStageItems("flashcards", stage.id, items); }} rows={3} /></div>)}</div>
+        <div id={`support-${stage.id}-cards`}><Card title="Review cards" eyebrow="Definition, application and discrimination">
+          <p>Keep at least one of each kind. Ask learners to explain a term, apply it or tell two ideas apart.</p>
+          <div className="wt-actions">{(["definition","application","discrimination"] as const).map(kind=>
+            <EmptyButton key={kind} onClick={()=>{
+              const card={kind,moduleId:stage.id,id:uniqueKey("card"),front:"",back:""};
+              replaceStageItems("flashcards",stage.id,[...cards,card]);
+              navigateIssue({area:"supports",stageId:stage.id,severity:"note",id:"new-card",targetId:"support-"+card.id+"-prompt",title:"New "+kind+" card",detail:"Write the prompt and answer."});
+            }}>Add {kind} card</EmptyButton>
+          )}</div>
+          <div className="support-grid">{cards.map((card, index) => <div className="support-card" key={card.id}><span className="pill">{card.kind}</span><InputField id={`support-${card.id}-prompt`} label="Prompt" value={card.front} onChange={(value) => { const items = [...cards]; items[index] = { ...card, front: value }; replaceStageItems("flashcards", stage.id, items); }} /><TextAreaField id={`support-${card.id}-answer`} label="Answer" value={card.back} onChange={(value) => { const items = [...cards]; items[index] = { ...card, back: value }; replaceStageItems("flashcards", stage.id, items); }} rows={3} />
+            {cards.some(other=>other.kind===card.kind&&other.id!==card.id)&&
+              <button className="text-danger" onClick={()=>{
+                if(!(card.front||card.back)||confirm("Remove this "+card.kind+" card? You can undo this edit.")){
+                  replaceStageItems("flashcards",stage.id,cards.filter(item=>item.id!==card.id));
+                }
+              }}>Remove {card.kind} card</button>}
+          </div>)}</div>
         </Card></div>
-        <Card title="Glossary" eyebrow="Terms the learner should not be expected to know" actions={<EmptyButton onClick={() => replaceStageItems("glossary", stage.id, [...terms, { term: "", definition: "", origin: "Course", moduleId: stage.id }])}>Add term</EmptyButton>}>
-          <div className="support-list">{terms.map((term, index) => <div className="support-row" key={index}><InputField id={`support-${stage.id}-glossary-${index}-term`} label="Term" value={term.term} onChange={(value) => { const items = [...terms]; items[index] = { ...term, term: value }; replaceStageItems("glossary", stage.id, items); }} /><InputField label="Origin" value={term.origin} onChange={(value) => { const items = [...terms]; items[index] = { ...term, origin: value }; replaceStageItems("glossary", stage.id, items); }} /><TextAreaField label="Definition" value={term.definition} onChange={(value) => { const items = [...terms]; items[index] = { ...term, definition: value }; replaceStageItems("glossary", stage.id, items); }} rows={3} />{terms.length > 1 && <button type="button" className="text-danger" onClick={() => replaceStageItems("glossary", stage.id, terms.filter((_, itemIndex) => itemIndex !== index))}><Trash2 size={16} />Remove</button>}</div>)}</div>
-        </Card>
+        <div id={`support-${stage.id}-glossary`}><Card title="Glossary" eyebrow="Terms the learner should not be expected to know" actions={<EmptyButton onClick={() => replaceStageItems("glossary", stage.id, [...terms, { term: "", definition: "", origin: "Course", moduleId: stage.id }])}>Add term</EmptyButton>}>
+          <div className="support-list">{terms.map((term, index) => <div className="support-row" key={index}><InputField id={`support-${stage.id}-glossary-${index}-term`} label="Term" value={term.term} onChange={(value) => { const items = [...terms]; items[index] = { ...term, term: value }; replaceStageItems("glossary", stage.id, items); }} /><InputField id={`support-${stage.id}-glossary-${index}-origin`} label="Origin" value={term.origin} onChange={(value) => { const items = [...terms]; items[index] = { ...term, origin: value }; replaceStageItems("glossary", stage.id, items); }} /><TextAreaField id={`support-${stage.id}-glossary-${index}-definition`} label="Definition" value={term.definition} onChange={(value) => { const items = [...terms]; items[index] = { ...term, definition: value }; replaceStageItems("glossary", stage.id, items); }} rows={3} />{terms.length > 1 && <button type="button" className="text-danger" onClick={() => replaceStageItems("glossary", stage.id, terms.filter((_, itemIndex) => itemIndex !== index))}><Trash2 size={16} />Remove</button>}</div>)}</div>
+        </Card></div>
         <Card title="Practice contrast" eyebrow="Good practice versus the usual substitute" actions={<EmptyButton onClick={() => replaceStageItems("contrasts", stage.id, [...contrasts, { moduleId: stage.id, good: "", usual: "", tell: "" }])}>Add contrast</EmptyButton>}>
-          <div className="support-list">{contrasts.map((contrast, index) => <div className="support-row contrast-editor" key={index}><TextAreaField id={`support-${stage.id}-contrast-${index}-good`} label="Good practice" value={contrast.good} onChange={(value) => { const items = [...contrasts]; items[index] = { ...contrast, good: value }; replaceStageItems("contrasts", stage.id, items); }} rows={3} /><TextAreaField label="Common substitute" value={contrast.usual} onChange={(value) => { const items = [...contrasts]; items[index] = { ...contrast, usual: value }; replaceStageItems("contrasts", stage.id, items); }} rows={3} /><TextAreaField label="Observable way to tell" value={contrast.tell} onChange={(value) => { const items = [...contrasts]; items[index] = { ...contrast, tell: value }; replaceStageItems("contrasts", stage.id, items); }} rows={3} />{contrasts.length > 1 && <button type="button" className="text-danger" onClick={() => replaceStageItems("contrasts", stage.id, contrasts.filter((_, itemIndex) => itemIndex !== index))}><Trash2 size={16} />Remove</button>}</div>)}</div>
+          <div className="support-list">{contrasts.map((contrast, index) => <div className="support-row contrast-editor" key={index}><TextAreaField id={`support-${stage.id}-contrast-${index}-good`} label="Good practice" value={contrast.good} onChange={(value) => { const items = [...contrasts]; items[index] = { ...contrast, good: value }; replaceStageItems("contrasts", stage.id, items); }} rows={3} /><TextAreaField id={`support-${stage.id}-contrast-${index}-usual`} label="Common substitute" value={contrast.usual} onChange={(value) => { const items = [...contrasts]; items[index] = { ...contrast, usual: value }; replaceStageItems("contrasts", stage.id, items); }} rows={3} /><TextAreaField id={`support-${stage.id}-contrast-${index}-tell`} label="Observable way to tell" value={contrast.tell} onChange={(value) => { const items = [...contrasts]; items[index] = { ...contrast, tell: value }; replaceStageItems("contrasts", stage.id, items); }} rows={3} />{contrasts.length > 1 && <button type="button" className="text-danger" onClick={() => replaceStageItems("contrasts", stage.id, contrasts.filter((_, itemIndex) => itemIndex !== index))}><Trash2 size={16} />Remove</button>}</div>)}</div>
         </Card>
       </div>
     );

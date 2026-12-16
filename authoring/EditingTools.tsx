@@ -4,9 +4,10 @@ import {refreshLinks} from "./links";
 import {moved} from "./reuse";
 import {evaluateCourse, type AuthoringIssue} from "./quality";
 
+export type EditDestination={area:"stages"|"supports";targetId:string;message:string};
 export type ToolProps={
   entry:TrainingPackage;
-  onEdit:(next:TrainingPackage,id:string)=>void;
+  onEdit:(next:TrainingPackage,id:string,destination?:EditDestination)=>void;
   activeId:string;
 };
 
@@ -15,7 +16,7 @@ export function Outline({entry,onEdit,go}:ToolProps & {go:(issue:AuthoringIssue)
   const issues=useMemo(()=>evaluateCourse(entry).filter(i=>i.severity==="error"),[entry]);
   const changed=order.some((m,i)=>entry.content.modules[i].id!==m.id);
   return <>
-    <p>Choose a destination to rearrange sections. Apply once when the order looks right. Check any numbers written into the lessons afterwards.</p>
+    <p>{order.length>1?"Use Move section to change the order, then choose Apply new order. Check any section numbers written into lessons afterwards.":"This course has one section. Add another in Teach to change the order."}</p>
     {changed && <div className="wt-actions" data-discard="Discard the proposed section order? Cancel to go back and apply it.">
       <button className="primary" onClick={()=>onEdit(refreshLinks({...entry,content:{...entry.content,modules:order}}),order[0].id)}>Apply new order</button>
       <button className="secondary" onClick={()=>arrange(entry.content.modules)}>Discard order</button>
@@ -26,7 +27,7 @@ export function Outline({entry,onEdit,go}:ToolProps & {go:(issue:AuthoringIssue)
       return <article key={m.id}>
         <strong>{i+1}. {m.title||"Untitled section"}</strong>
         <p>{m.outcome||"Add a learning outcome."}</p>
-        <p>{errors.length?errors.length+" section issues":"No section blockers"} · {m.sections.length} lesson parts · {m.questions.length} knowledge questions</p>
+        <p>{errors.length?errors.length+(errors.length===1?" section issue":" section issues"):"No section blockers"} · {m.sections.length} lesson parts · {m.questions.length} knowledge questions</p>
         <div className="wt-actions">
           <button className="secondary" disabled={changed} onClick={()=>go({...links,area:"stages",targetId:"stage-"+m.id+"-title"})}>Edit section {i+1}</button>
           <button className="secondary" disabled={changed} onClick={()=>go({...links,area:"supports"})}>Reinforce section {i+1}</button>
@@ -80,17 +81,17 @@ export function FindReplace({entry,onEdit,activeId}:ToolProps){
   const hits=useMemo(()=>term.trim()?replaceText(entry,term,value).hits:[],[entry,term,value]);
   function reset(){select(new Set());show(20);}
   return <>
-    <p>Find text in lessons, assessments and teaching aids. Matching ignores case and includes parts of words. Source records, slides, links and fields containing web addresses are excluded. Very large text fields may be skipped.</p>
+    <p>Enter the old and new wording, then tick the fields to change. Matching ignores case and includes parts of words. Source records, slides, links and fields containing web addresses are excluded. Very large text fields may be skipped.</p>
     <div className="wt-fields">
       <label>Find text<input value={term} maxLength={150} onChange={e=>{reset();find(e.target.value);}}/></label>
       <label>Replace with<input value={value} maxLength={250} onChange={e=>{reset();replace(e.target.value);}}/></label>
     </div>
     {term.trim() && <>
-      <p role="status" data-discard={selected.size?"Discard the selected replacements? No course text has changed.":undefined}>{hits.length} fields would change · {selected.size} selected. {value===""?"An empty replacement removes the matched text.":""}</p>
+      <p role="status" data-discard={selected.size?"Discard the selected replacements? No course text has changed.":undefined}>{hits.length?hits.length+(hits.length===1?" field":" fields")+" would change · "+selected.size+" selected.":"No changes found. Check the spelling or choose different replacement text."} {hits.length>0&&value===""?"An empty replacement removes the matched text.":""}</p>
       {hits.length>0&&<div className="wt-actions">
-        <button className="secondary" onClick={()=>select(new Set(selected.size===hits.length?[]:hits.map(h=>h.path)))}>{selected.size===hits.length?"Clear selection":"Select all matches"}</button>
+        <button className="secondary" onClick={()=>select(new Set(selected.size===hits.length?[]:hits.map(h=>h.path)))}>{selected.size===hits.length?"Clear selection":"Select all "+hits.length+(hits.length===1?" match":" matches")}</button>
         <button className="primary" disabled={!selected.size} onClick={()=>{
-          if(confirm("Change "+selected.size+" fields? This clears release confirmations. Check meaning and answers afterwards.")){
+          if(confirm((value===""?"Remove the matched text from ":"Change ")+selected.size+(selected.size===1?" field?":" fields?")+" This clears release confirmations. Check meaning and answers afterwards.")){
             onEdit(replaceText(entry,term,value,selected).entry,activeId);
           }
         }}>Replace selected</button>

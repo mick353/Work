@@ -49,13 +49,26 @@ Set a course reminder in **My courses** and optional source dates in **Course se
 ### Edit in bulk
 
 - **Find and replace** previews matching text. Select only the fields to change. Matching ignores case and includes parts of words. An empty replacement deletes the match. Check meaning and correct answers afterwards. The tool skips source records, slides, links, identifiers and some very large fields.
-- **Spreadsheet import** accepts questions, glossary entries or cards for a chosen section. Download a CSV template, keep its headings, then open your completed UTF-8 file or paste rows with headings. Check the preview and choose **Import checked rows**. Empty slots are used first; partially written entries are not overwritten.
+- [**Spreadsheet import**](#spreadsheet-import) adds a batch of questions, terms or review cards. For one or two items, you can type directly in **Teach** or **Reinforce** instead.
 
-**Spreadsheet tips:** Import one type at a time, up to 200 rows. For questions enter A, B, C or D under Correct. Put the explanation in Rationale, leave feedback for the correct option empty and explain each wrong option. For cards use definition, application or discrimination. If a row is rejected, correct it and check the preview again. Nothing is added until you confirm. Run the usual course checks afterwards.
+#### Spreadsheet import
+
+1. In **Course tools → Spreadsheet import**, choose one type of content and the section it belongs to. **Show a completed example** shows what to put in each column without adding anything to your draft.
+2. Choose **Copy headings**. In a blank Excel sheet, paste into **A1**. Leave row 1 as it is and start your own items in row 2, one per row. Alternatively, open the **CSV template**.
+3. Copy the whole rectangle, including the headings and any empty cells in the last column. Paste into **Paste spreadsheet rows**. Use up to 200 items per batch. To open a file instead, save it as UTF-8 CSV or TSV (up to 500 KB). Workshop does not open an Excel workbook directly.
+4. Check the section, the rows and how many empty spaces will be filled. If any row has an error, none are imported. Correct the indicated rows and paste again. Choose **Import checked rows** to open the first imported item in the editor.
+
+| What to add | How to fill a row | Where to check it |
+| --- | --- | --- |
+| Knowledge questions | Give four choices. If B is correct, put **B** in **Correct**, explain why in **Rationale**, leave **Feedback B** empty and explain why A, C and D are wrong. | Teach → Knowledge questions |
+| Glossary terms | Enter the term, a plain definition and its origin, such as the name of a procedure. | Reinforce → Glossary |
+| Review cards | Enter the prompt on the front and the answer on the back. Use **definition** for meaning, **application** for using an idea or **discrimination** for telling two ideas apart. | Reinforce → Review cards |
+
+Workshop fills unused spaces first and keeps partly written items. **Undo** reverses the batch in one step but does not restore release confirmations. In **Reinforce**, you can add cards or remove extras while keeping one of each kind.
 
 ### Check my course
 
-- **Teaching checks** highlights repeated prompts, gaps in shared terminology and source check dates. Read the actual tasks and check the intended outcome. These suggestions do not determine correctness.
+- **Teaching checks** highlights repeated prompts, gaps in shared terminology and source check dates. Follow the links to check the section outcome, question or source in the editor. These suggestions do not determine correctness.
 - **Compare versions** displays differences between a saved or uploaded course and the current draft. Open **Change summary** to download a short list of section moves, additions, removals and edits. The detailed list compares positions, so moving a section can show many changes. Nothing is merged.
 - **Device preview** shows the real learner player at common widths with text enlargement. If the full preview is blocked, **Go to first issue** opens the field to fix. Use a real device and assistive technology for final testing.
 

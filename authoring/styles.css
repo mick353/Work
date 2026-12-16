@@ -788,6 +788,22 @@ body:has(.trainer-help[open]) { overflow: hidden; }
 .workshop-tools .tool-tick input,.slide-browser .tool-tick input {width:1.25rem;height:1.25rem;flex:none}
 .tool-scroll {overflow:auto;max-height:40vh;overflow-wrap:anywhere}
 .tool-scroll li {padding:.6rem}
+.wt-import .wt-step {font-size:1.14rem;border-top:1px solid var(--line);padding-top:1rem}
+.wt-import .wt-fields {column-gap:1rem;row-gap:0}
+.wt-import .wt-fields label {margin-top:.4rem}
+.wt-import .wt-destination {background:var(--information-soft);padding:.7rem 1rem;border-radius:.5rem;margin:.35rem 0}
+.wt-destination p {margin:.25rem 0 0;font-weight:400}
+.wt-import .tool-scroll {padding:.35rem .6rem;border:1px solid var(--line-strong);border-radius:.55rem;margin-block:1rem}
+.wt-import .tool-scroll:focus-visible {outline:3px solid var(--focus);outline-offset:2px}
+.wt-import .tool-scroll details+details {border-top:1px solid var(--line)}
+.wt-import .wt-hint {padding-bottom:.2rem}
+.wt-import textarea {font-weight:400}
+.wt-cells {margin:.4rem 0 1rem;background:var(--paper);border:1px solid var(--line);border-radius:.5rem;font-size:.94rem;line-height:1.4}
+.wt-cells>div {display:grid;grid-template-columns:minmax(6rem,24%) minmax(0,1fr);gap:.65rem;padding:.45rem .65rem}
+.wt-cells>div+div {border-top:1px solid var(--line)}
+.wt-cells dt {font-weight:650}
+.wt-cells dd {margin:0;white-space:pre-wrap}
+@media(max-width:480px){.wt-cells>div {display:block}}
 .workshop-tools textarea {min-width:0;width:100%;font:inherit;padding:.6rem;border-radius:.5rem}
 .workshop-tools :is(article,details),.slide-browser {overflow-wrap:anywhere}
 .slide-browser {padding:1rem;border:1px solid var(--line);border-radius:.8rem;margin:1rem 0}

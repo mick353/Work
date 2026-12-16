@@ -109,6 +109,16 @@ export const topics = {
     lines: toolIds.map(id => [tools[id].name, tools[id].summary, tools[id].example].join(" ")),
     keywords: "advanced features " + toolIds.map(id => tools[id].keywords).join(" "),
   },
+  spreadsheet: {
+    title: "How do I bring in rows from Excel?",
+    lines: [
+      "Open Course tools → Spreadsheet import. Choose one content type and the section that should receive it.",
+      "Use Copy headings, paste into cell A1 and write one item per row from row 2. Show a completed example explains each column.",
+      "Copy the headings and up to 200 rows back into Workshop. Paste cells, not the Excel workbook. You can also open a UTF-8 CSV or TSV.",
+      "Check the destination and preview, then select Import checked rows. Questions open in Teach; glossary terms and cards open in Reinforce. Undo removes the batch but does not restore approvals.",
+    ],
+    keywords: "template paste spreadsheet quiz glossary feedback cards",
+  },
   export: {
     title: "Why can’t I export?",
     lines: [

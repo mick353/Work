@@ -44,7 +44,7 @@ If you are an AI agent picking this up cold: read AUTHORING.md end to end before
 - Draft v2 migration, exact-content release binding, HTTPS/media hardening, per-course quality profiles, versioned release archives and learner curriculum-version choices are implemented. The remaining external evidence is recorded in [ROADMAP.md](ROADMAP.md).
 - The learner site and generated learner packages use the June 2026 DEWR palette, typography and approved inline logo treatments by default.
 
-**For trainers:** [Course tools](COURSE-WORKSHOP.md#course-tools) groups tasks by what you want to do. Search for “backup”, “Excel” or “phone” and read the short description before opening a tool. Use **Reviewer feedback** to send a worksheet and track replies. Use **Review & export** to check and release a learner course.
+**For trainers:** [Course tools](COURSE-WORKSHOP.md#course-tools) groups tasks by what you want to do. Search for “backup”, “Excel” or “phone” and read the short description before opening a tool. [Import spreadsheet rows](COURSE-WORKSHOP.md#spreadsheet-import) to add questions, terms or review cards. Use **Reviewer feedback** to send a worksheet and track replies. Use **Review & export** to check and release a learner course.
 
 **For learners:** Try an [optional decision simulation](BRANCHING-DECISION-PRACTICE.md) in Product Management Section 2 or Closure Reports Section 4. Use **Notes & glossary** in a lesson, then **Results → My notebook & portfolio**. Focused practice rehearses gaps without changing marks. Filter **Course map** to unfinished sections or try one diagnostic question at a time. In **Settings**, adjust lesson size, spacing and line length. In **Results**, make a revision pack from missed questions or download an optional calendar event. Personal notes are excluded from the pack unless you select them. If a course update prompts you, **Keep my saved work** retains your progress.
 
@@ -201,7 +201,8 @@ authoring/              Separate Course Workshop React source
   Help.tsx             Contextual guide, search and draft-specific release help
   editing.ts           Session edit history, draft position and next check
   EditingTools.tsx     Section outline and selected text changes
-  BulkImport.tsx       Validated spreadsheet preview and import
+  BulkImport.tsx       Guided spreadsheet input, examples and preview
+  spreadsheet.ts       Row validation and batch placement in the selected section
   SlideBrowser.tsx     Search, citations and group assignment
   SpotPreview.tsx      In-place learner previews
   help-content.ts      Screen examples and guidance topics

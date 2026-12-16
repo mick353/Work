@@ -1,5 +1,6 @@
 import {checkpoint,saveReview,type ShelfItem} from "./storage";
 import {useState,useEffect} from "react";
+import type {AuthoringIssue} from "./quality";
 import type {TrainingPackage} from "../src/package-model";
 import {download} from "./downloads";
 import {packageForExport} from "./draft";
@@ -45,13 +46,16 @@ export function Compare({left,right}:{left:TrainingPackage;right:TrainingPackage
     {!!rows.length&&<details><summary>Change summary</summary><p style={{whiteSpace:"pre-wrap"}}>{summary}</p>
       <button className="secondary" onClick={()=>download(right.manifest.id+"-changes-"+Date.now()+".txt",summary,"text/plain;charset=utf-8")}>Download change summary</button>
     </details>}
-    <strong>{rows.length} changed fields</strong>
+    <strong>{rows.length===0?"No content differences found.":rows.length===1?"1 changed field":rows.length+" changed fields"}</strong>
     {rows.slice(0,count).map(r=><article key={r.field}><strong>{r.field}</strong><p>Selected: {r.before}</p><p>Current: {r.after}</p></article>)}
     {rows.length>count&&<button className="secondary" onClick={()=>show(count+30)}>Show more differences</button>}
   </>;
 }
 
-export function Coach({entry}:{entry:TrainingPackage}){
+export function Coach({entry,go}:{entry:TrainingPackage; go:(issue:AuthoringIssue)=>void}){
+  function jump(area:AuthoringIssue["area"],title:string,targetId:string,stageId?:string){
+    go({area,title,targetId,stageId,id:"coach",severity:"note",detail:"Review this item in the course editor."});
+  }
   const words=(text:string)=>new Set(text.toLowerCase().match(/[a-z]{5,}/g)?.filter(w=>!["their","about","would","which","where","there","these","those","should","after","before"].includes(w)));
   const prompts=new Map<string,number>();
   const c=entry.content;
@@ -63,20 +67,28 @@ export function Coach({entry}:{entry:TrainingPackage}){
     <p>Compare each outcome with the lesson, assessment and assignment. These are word matches and checks for repeated prompts, not a judgement of teaching quality or accuracy. They never block export.</p>
     {c.modules.map(m=>{
       const taught=words(m.sections.map(s=>[s.body,s.example,...s.bullets??[]].join(" ")).join(" "));
-      const questions=[...m.questions,...m.scenarios,...c.supplementaryQuestions.filter(q=>q.moduleId===m.id)];
+      const questions=[...m.questions,...m.scenarios,...c.supplementaryQuestions.filter(q=>q.moduleId===m.id),...c.diagnosticQuestions.filter(q=>q.moduleId===m.id)];
       const tested=words(questions.map(q=>[q.prompt,...q.options].join(" ")).join(" ")+" "+m.assignment.instruction);
       const matches=[...words(m.outcome)].filter(w=>taught.has(w)&&tested.has(w));
       const repeats=questions.filter(q=>q.prompt.trim() && (prompts.get(q.prompt.trim().toLowerCase())??0)>1);
       return <article key={m.id}><strong>{m.number}. {m.title||"Add a title"}</strong>
         <p>{m.outcome||"Write an observable outcome."}</p>
         <p>{matches.length?"Shared terms: "+matches.join(", "):"Check alignment: no shared key terms in the outcome, lesson and assessment. Synonyms may explain this."}</p>
-        {repeats.map(q=><p key={q.id}>Repeated question: {q.prompt}</p>)}
+        <button className="secondary" onClick={()=>jump("stages","Section "+m.number+" outcome","stage-"+m.id+"-outcome",m.id)}>Check Section {m.number} in Teach</button>
+        {repeats.map(q=><p key={q.id}>Repeated question: {q.prompt}
+          <button className="help-link" onClick={()=>jump(c.diagnosticQuestions.includes(q)?"supports":"stages","repeated question","question-"+q.id+"-prompt",m.id)}>Open this question</button>
+        </p>)}
         {!m.sections.some(s=>s.example?.trim())&&<p>Consider showing an example before asking for a decision.</p>}
         <details><summary>Which tasks demonstrate this outcome?</summary><ol>{questions.map(q=><li key={q.id}>{q.prompt||"Not written"}</li>)}</ol><strong>Work sample</strong><p>{m.assignment.instruction}</p></details>
       </article>;
     })}
     <h4>Source review</h4>
-    {c.sources.map(s=><p key={s.id}>{s.title||s.id} · {s.checked?"Checked "+s.checked:"No check recorded"} · {c.modules.filter(m=>m.sections.some(p=>p.sourceIds?.includes(s.id))).length} linked sections</p>)}
+    {c.sources.map((s,i)=>{
+      const linked=c.modules.filter(m=>m.sections.some(p=>p.sourceIds?.includes(s.id))).length;
+      return <article key={i}><strong>{s.title||"Source "+(i+1)}</strong> · {s.checked?"Checked "+s.checked:"No check recorded"} · {linked} linked {linked===1?"section":"sections"}
+        <button className="help-link" onClick={()=>jump("setup","source "+(i+1),"source-"+i+"-title")}>Open source {i+1} in Course setup</button>
+      </article>;
+    })}
   </>;
 }
 

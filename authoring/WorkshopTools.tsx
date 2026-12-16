@@ -10,14 +10,14 @@ import {Coach, Compare, ReviewCopy, Facilitator} from "./review-tools";
 import {ArrowLeft, X} from "lucide-react";
 import {tools, type ToolView, type ToolId} from "./course-tools";
 import {ToolDirectory} from "./ToolDirectory";
-import {Outline, FindReplace} from "./EditingTools";
+import {Outline, FindReplace, type ToolProps} from "./EditingTools";
 import {BulkImport} from "./BulkImport";
 import type {AuthoringIssue} from "./quality";
 type Props={
   go:(issue:AuthoringIssue)=>void;
   draft:LoadedDraft; active:Module; expected:string; canWrite:boolean; blocker?:AuthoringIssue;
   start:ToolView; onClose:()=>void; onOpen:(d:LoadedDraft)=>Promise<void>;
-  onEdit:(entry:TrainingPackage,id:string)=>void;onReviewBy:(date:string)=>void;
+  onEdit:ToolProps["onEdit"];onReviewBy:(date:string)=>void;
 };
 export function WorkshopTools({go,draft,active,expected,canWrite,blocker,start,onClose,onOpen,onEdit,onReviewBy}:Props){
   const [tab,select]=useState(start);
@@ -134,12 +134,12 @@ export function WorkshopTools({go,draft,active,expected,canWrite,blocker,start,o
       <h3 className="wt-title" ref={heading} tabIndex={-1}>{tool?.name??"What would you like to do?"}</h3>
       {directory?<ToolDirectory query={query} search={search} open={change}/>:tool&&<>
         <p className="wt-purpose">{tool.summary}</p>
-        <details key={tab} className="wt-hint"><summary>Show an example</summary><p>{tool.example}</p></details>
+        {tab!=="import"&&<details key={tab} className="wt-hint"><summary>Show an example</summary><p>{tool.example}</p></details>}
       </>}
       {error&&<p ref={alert} role="alert">{error}</p>}
       {!canWrite && (tab==="library" || tab==="plan") && <p role="status">Wait for autosave before switching. If paused, download your draft and resolve the save warning first.</p>}
       {tab==="library"&&<>
-        <p>These copies stay in this browser. To change devices or share a course, use <strong>Save/share draft</strong> in the editor. Avoid shared browser profiles.</p>
+        <p><strong>Open</strong> continues a draft. <strong>Restore as copy</strong> makes a separate course without approvals. These copies stay in this browser. To change devices or share a course, use <strong>Save/share draft</strong> in the editor. Avoid shared browser profiles.</p>
         <h4>Saved courses</h4>
         {rows.filter(r=>r.kind==="course").map(r=><article key={r.key}>
           <strong>{r.name}</strong> · v{r.version} · {stamp(r.at)}
@@ -159,14 +159,14 @@ export function WorkshopTools({go,draft,active,expected,canWrite,blocker,start,o
         })}>Save checkpoint</button>
         {message&&<p role="status">{message}</p>}
         <h4>Version history</h4>
-        <p>Restore as copy creates a separate draft without approvals. Named checkpoints stay until removed. Up to five automatic copies per draft, including earlier edits and changes to course structure. Clearing site data removes local history.</p>
+        <p>Named checkpoints stay until removed. Up to five automatic copies per draft, including earlier edits and changes to course structure. Clearing site data removes local history.</p>
         {!earlier.length&&<p>No earlier versions yet. Save your first checkpoint above.</p>}
         {earlier.map(r=><article key={r.key}><strong>{r.name} · {r.note}</strong><p>{stamp(r.at)} · {r.kind} · revision {r.revision}</p>{actions(r)}</article>)}
       </>}
       {tab==="plan"&&<>
-        <p>Choose a starting structure. You can change headings, add sections and supply your own examples. Nothing is pre-approved.</p>
+        <p>Choose the closest format, check the suggested sections and enter a new title. This creates editable headings, not finished lessons or an approved course.</p>
         <label>Training format<select value={plan} onChange={e=>setPlan(+e.target.value)}>{plans.map((p,i)=><option value={i} key={p.name}>{p.name}</option>)}</select></label>
-        <p>{plans[plan].hint}</p><ol>{plans[plan].steps.map(s=><li key={s}>{s}</li>)}</ol>
+        <p>{plans[plan].hint}</p><strong>Suggested sections</strong><ol>{plans[plan].steps.map(s=><li key={s}>{s}</li>)}</ol>
         <p>{plan===0?"60 lesson words, 25 worked-answer words, four questions and one scenario":"120 lesson words, 50 worked-answer words, four questions and two scenarios"} minimum per section. Include sources and review material.</p>
         <label>New course title<input value={title} onChange={e=>setTitle(e.target.value)}/></label>
         <button className="primary" disabled={!canWrite||!title.trim()} onClick={()=>run(async()=>{
@@ -175,21 +175,26 @@ export function WorkshopTools({go,draft,active,expected,canWrite,blocker,start,o
         })}>Create guided draft</button>
       </>}
       {tab==="reuse" && <>
-        <p>Choose the source below. A copied section goes at the end of this course. It includes the lesson, questions, supporting practice, visuals and linked sources, not course-wide cases or capstones. Recheck slide locators and wording.</p>
+        <p>Choose the source below. The destination is <strong>{entry.manifest.title||"your open draft"}</strong>. A copied section goes at the end of this course. It includes the lesson, questions, supporting practice, visuals and linked sources, not course-wide cases or capstones. Recheck slide locators and wording.</p>
         {selectOther}
         {section && other && <>
           <h4>{other.manifest.title}</h4>
-          <label>Section to reuse<select value={index} onChange={e=>pick(+e.target.value)}>{other.content.modules.map((m,i)=><option value={i} key={m.id}>{i+1}. {m.title}</option>)}</select></label>
+          <label>Section to reuse<select value={index} onChange={e=>pick(+e.target.value)}>{other.content.modules.map((m,i)=><option value={i} key={m.id}>{i+1}. {m.title||"Untitled section"}</option>)}</select></label>
           <p>{section.outcome}</p>
           <button className="primary" onClick={()=>run(()=>{const result=reuse(entry,other,section);onEdit(result,result.content.modules.at(-1)!.id);})}>Copy section into this course</button>
-          <h4>Or add an individual question to Section {active.number}</h4>
+          <h4>Or copy one question to Section {active.number} · {active.title||"Untitled section"}</h4>
+          <p>This adds an extra quiz question in Teach, not a required knowledge question. The new question opens for you to check.</p>
           {[...section.questions,...other.content.supplementaryQuestions.filter(q=>q.moduleId===section.id)].map(q=>
-            <article key={q.id}>{q.prompt||"Untitled question"}<button className="secondary" onClick={()=>onEdit({...entry,content:{...entry.content,supplementaryQuestions:[...entry.content.supplementaryQuestions,copyQuestion(q,active.id)]}},active.id)}>Add to question bank</button></article>)}
+            <article key={q.id}>{q.prompt||"Untitled question"}<button className="secondary" onClick={()=>{
+              const item=copyQuestion(q,active.id);
+              onEdit({...entry,content:{...entry.content,supplementaryQuestions:[...entry.content.supplementaryQuestions,item]}},active.id,
+                {area:"stages",targetId:"question-"+item.id+"-prompt",message:"Copied one question to Teach → Additional quiz questions in Section "+active.number+"."});
+            }}>Add to question bank</button></article>)}
         </>}
       </>}
-      {tab==="compare" && <><p>Select a version below to compare with <strong>{entry.manifest.title||"this draft"}</strong>. Comparison does not merge or replace anything.</p>{selectOther}{other && <Compare left={packageForExport(other)} right={packageForExport(entry)}/>}</>}
+      {tab==="compare" && <><p>Select a saved version or open another trainer’s draft JSON to compare with <strong>{entry.manifest.title||"this draft"}</strong>. Comparison does not merge or replace anything.</p>{selectOther}{other && <Compare left={packageForExport(other)} right={packageForExport(entry)}/>}</>}
       {tab==="review" && <ReviewCopy entry={entry} rows={rows.filter(r=>r.id===id && r.reviewLog)} expected={expected} canWrite={canWrite} refresh={refresh} run={run}/>}
-      {tab==="coach" && <Coach entry={entry}/>}
+      {tab==="coach" && <Coach entry={entry} go={go}/>}
       {tab==="device" && (!blocker?<><p>Choose a width and text size, then try navigating with Tab. This simulation does not replace testing on real devices.</p>
         <div className="wt-fields"><label>Preview width<select value={width} onChange={e=>size(+e.target.value)}>{[320,390,768,1024,1440].map(w=><option key={w} value={w}>{w} px</option>)}</select></label>
         <label>Text size<select value={zoom} onChange={e=>scale(+e.target.value)}>{[100,150,200].map(n=><option key={n} value={n}>{n}%</option>)}</select></label></div>

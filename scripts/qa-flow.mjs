@@ -41,6 +41,77 @@ const axe=async (page,label)=>{
 };
 try{
   await p.goto(url);
+  // Start on an untouched course, not a template with every placeholder filled.
+  await tools();await tab("Spreadsheet import");
+  const type=p.getByLabel("Spreadsheet content");
+  const paste=p.getByLabel("Paste spreadsheet rows");
+  const file=p.locator(".wt-import input[type=file]");
+  const sample=p.locator(".wt-import .wt-hint");
+  const importButton=p.getByRole("button",{name:"Import checked rows",exact:true});
+  const excel="Term\tDefinition\tOrigin\r\nOwner\tResponsible person\tProcedure\r\n";
+  await paste.fill(excel);
+  test(await p.getByRole("alert").filter({hasText:"headings are for Glossary"}).isVisible(),"Detect a valid sheet intended for another content type");
+  await type.selectOption("Glossary");
+  test(await paste.inputValue()===excel.replaceAll("\r","")&&await importButton.isEnabled(),"Changing type keeps pasted Excel cells");
+  await file.setInputFiles({name:"not-a-sheet.xlsx",mimeType:"application/octet-stream",buffer:Buffer.from("workbook")});
+  test(await p.getByRole("alert").filter({hasText:"Excel workbook"}).isVisible()&&await paste.inputValue()===excel.replaceAll("\r","")&&await importButton.isDisabled(),"Unsupported workbook preserves cells without allowing stale import");
+  await paste.fill(excel+"\nOwner\tSame word\tGuide\nRole\t\tGuide");
+  const issues=await p.locator(".wt-import [role=alert]").innerText();
+  test(issues.includes("Row 4")&&issues.includes("Row 5")&&!await importButton.count(),"Batch reports multiple errors and counts blank rows");
+  await paste.fill("");
+  await file.setInputFiles({name:"terms.csv",mimeType:"text/csv",buffer:Buffer.from('\uFEFFTerm;Definition;Origin\r\nOwner;"Responsible; named";Procedure\r\nReview;Check;Guide')});
+  await importButton.waitFor();
+  test((await p.locator(".wt-import [role=status]").allTextContents()).join(" ").includes("Fill 1 empty space"),"Default Course origin allows filling an untouched glossary slot");
+  await importButton.click();
+  test(await p.evaluate(()=>document.activeElement.id.endsWith("-glossary-0-term")&&document.activeElement.value==="Owner"),"Import opens the first glossary term under Reinforce");
+  const importedTerms=(await draft()).package.content.glossary;
+  test(importedTerms.length===2&&importedTerms[0].definition==="Responsible; named","Quoted CSV fills default slot then appends without a blank entry");
+  async function openIssue(text){
+    const issue=p.locator(".issue.error").filter({hasText:text}).first();
+    if(!await issue.isVisible())await p.locator(".issue-group").filter({hasText:text}).first().locator("summary").first().click();
+    await issue.click();
+  }
+  const later=p.locator('[id$="-glossary-1-definition"]');
+  await later.fill("");
+  await nav(6);
+  await openIssue("needs a complete glossary entry");
+  test(await later.evaluate(el=>document.activeElement===el),"Review finds the missing definition on a later term");
+  await click(p,"Undo");
+  await click(p,"Undo");
+  const beforeExamples=(await draft()).package.content;
+  test(beforeExamples.glossary.length===1&&!beforeExamples.glossary[0].term,"Undo restores the untouched glossary");
+  for(const kind of ["Questions","Cards","Glossary"]){
+    await tools();await tab("Spreadsheet import");await type.selectOption(kind);
+    await sample.locator("summary").click();
+    const cells=await sample.locator("dl").evaluateAll(groups=>groups.map(g=>Array.from(g.querySelectorAll("dd"),d=>d.querySelector("em")?"":d.textContent)));
+    const headers=(await readFile(await download(p,"Download CSV template"),"utf8")).trim().split(",");
+    await paste.fill([headers,...cells].map(row=>row.join("\t")).join("\n"));
+    await importButton.click();
+    test(await p.evaluate(value=>document.activeElement.value===value,cells[0][kind==="Cards"?1:0]),kind+" worked example imports and focuses its first field");
+    const content=(await draft()).package.content;
+    if(kind==="Questions")test(content.modules[0].questions[0].answer===1&&content.modules[0].questions[0].optionNotes[1]==="","Correct answer has a rationale and no option hint");
+    if(kind==="Cards")test(content.flashcards.length===3&&content.flashcards.every(c=>c.front&&c.back),"All three card types populate the right placeholders");
+    await click(p,"Undo");
+  }
+  await nav(3);
+  const prompts=p.locator(".support-card input");
+  await prompts.first().fill("First prompt");
+  await p.locator(".support-card textarea").first().fill("First answer");
+  await click(p,"Add definition card");
+  test(await prompts.count()===4&&await prompts.last().evaluate(el=>document.activeElement===el),"Adding an extra review card focuses the new prompt");
+  await prompts.last().fill("Later prompt");
+  await nav(6);
+  await openIssue("incomplete definition card");
+  test(await p.locator(".support-card textarea").last().evaluate(el=>document.activeElement===el),"Review finds the missing answer on the later card");
+  await p.locator(".support-card").last().getByText("Remove definition card").click();
+  test(await prompts.count()===3&&!(await p.getByText("Remove definition card").count()),"One remaining card of each kind is protected");
+  await tools();await tab("Teaching checks");
+  await tab("Check Section 1 in Teach");
+  test(await p.evaluate(()=>document.activeElement.id.endsWith("-outcome")),"Teaching checks opens the section outcome");
+  await tools();await tab("Teaching checks");
+  await tab("Open source 1 in Course setup");
+  test(await p.evaluate(()=>document.activeElement.id==="source-0-title"),"Teaching checks opens the source editor");
+  await nav(0);
   await p.locator(".template-grid article").filter({hasText:"Product Management Fundamentals"}).getByRole("button",{name:"Clone as new course"}).click();
   await p.locator(".operation-overlay").waitFor({state:"hidden"});
   await p.locator("#manifest-title").waitFor();
@@ -139,6 +210,7 @@ try{
     await input.fill(headings+row);
     if(kind==="Questions"){await fit(p,360,"Import");await axe(p,"Bulk import");await fit(p,1366,"Import");}
     await tab("Import checked rows");
+    test(await p.evaluate(value=>document.activeElement.value===value,kind==="Questions"?"Which example?":kind==="Glossary"?"Trial, term":"What is a trial?"),kind+" opens the imported field in an existing course");
     const next=(await draft()).package.content;
     const length=c=>collection==="questions"?c.modules[0].questions.length:c[collection].length;
     test(length(next)===length(start.package.content)+1,"Import "+kind+" once");

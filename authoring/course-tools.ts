@@ -32,9 +32,9 @@ export const tools = {
   },
   import: {
     name: "Spreadsheet import",
-    summary: "Add questions, glossary terms or review cards from a spreadsheet.",
-    example: "To add a quiz, choose Questions, download the CSV template and keep its headings. Paste your rows and check the preview before importing.",
-    keywords: "paste quiz excel bulk upload csv tsv flashcards",
+    summary: "Bring in a batch of questions, glossary terms or review cards. For one item, use Teach or Reinforce directly.",
+    example: "Choose Knowledge questions, copy the headings into Excel and start in row 2. Copy the headings and your completed rows back into Workshop. Preview the answers before importing.",
+    keywords: "paste quiz excel bulk upload csv tsv flashcards import workbook xlsx template",
   },
   coach: {
     name: "Teaching checks",

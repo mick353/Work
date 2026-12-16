@@ -245,17 +245,24 @@ export function evaluateCourse(source: TrainingPackage): AuthoringIssue[] {
       if (!matching.length) {
         add({ severity: "error", area: "supports", stageId: stage.id, targetId: `support-${stage.id}-cards`, title: `${stageLabel} needs a ${kind} card`, detail: "The review deck needs definition, transfer and discrimination prompts." });
       }
-      if (matching.some((item) => !item.front.trim() || !item.back.trim())) {
-        add({ severity: "error", area: "supports", stageId: stage.id, targetId: `support-${matching[0]?.id ?? `${stage.id}-cards`}-prompt`, title: `${stageLabel} has an incomplete ${kind} card`, detail: "Write both the retrieval prompt and its answer." });
+      const incomplete = matching.find(item => !item.front.trim() || !item.back.trim());
+      if (incomplete) {
+        add({ severity: "error", area: "supports", stageId: stage.id, targetId: `support-${incomplete.id}-${incomplete.front.trim() ? "answer" : "prompt"}`, title: `${stageLabel} has an incomplete ${kind} card`, detail: "Write both the retrieval prompt and its answer." });
       }
     }
     const terms = entry.content.glossary.filter((item) => item.moduleId === stage.id);
-    if (!terms.length || terms.some((item) => !item.term.trim() || !item.definition.trim() || !item.origin.trim())) {
-      add({ severity: "error", area: "supports", stageId: stage.id, targetId: `support-${stage.id}-glossary-0-term`, title: `${stageLabel} needs a complete glossary entry`, detail: "Define at least one term the learner should not be expected to know already." });
+    const missingTerm = terms.findIndex(item => !item.term.trim() || !item.definition.trim() || !item.origin.trim());
+    if (!terms.length || missingTerm >= 0) {
+      const term = terms[missingTerm];
+      const field = !term?.term.trim() ? "term" : !term.definition.trim() ? "definition" : "origin";
+      add({ severity: "error", area: "supports", stageId: stage.id, targetId: terms.length ? `support-${stage.id}-glossary-${missingTerm}-${field}` : `support-${stage.id}-glossary`, title: `${stageLabel} needs a complete glossary entry`, detail: "Define at least one term the learner should not be expected to know already." });
     }
     const contrasts = entry.content.contrasts.filter((item) => item.moduleId === stage.id);
-    if (!contrasts.length || contrasts.some((item) => !item.good.trim() || !item.usual.trim() || !item.tell.trim())) {
-      add({ severity: "error", area: "supports", stageId: stage.id, targetId: `support-${stage.id}-contrast-0-good`, title: `${stageLabel} needs a complete practice contrast`, detail: "State good practice, the common substitute and an observable way to tell them apart." });
+    const missingContrast = contrasts.findIndex(item => !item.good.trim() || !item.usual.trim() || !item.tell.trim());
+    if (!contrasts.length || missingContrast >= 0) {
+      const contrast = contrasts[missingContrast];
+      const field = !contrast?.good.trim() ? "good" : !contrast.usual.trim() ? "usual" : "tell";
+      add({ severity: "error", area: "supports", stageId: stage.id, targetId: `support-${stage.id}-contrast-${Math.max(missingContrast,0)}-${field}`, title: `${stageLabel} needs a complete practice contrast`, detail: "State good practice, the common substitute and an observable way to tell them apart." });
     }
   }
 

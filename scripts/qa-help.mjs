@@ -67,6 +67,11 @@ try {
   check(await find.inputValue() === "" && await find.evaluate(el => document.activeElement === el), "Clear resets search and focus");
   await find.fill("checkpoint");
   check((await panel.innerText()).includes("My courses"), "Checkpoint search");
+  await find.fill("Excel");
+  await btn(panel,"Open spreadsheet import").click();
+  check(await p.locator(".wt-import").isVisible(),"Search Help for Excel and jump to spreadsheet import");
+  await btn(p.locator(".workshop-tools"), "Close").click();
+  await help.click();
   await find.fill("course tools");
   const tools = panel.locator("summary").filter({hasText:/^Course tools$/});
   if (!(await tools.locator("..").evaluate(el => el.open))) await tools.click();

@@ -1,84 +1,25 @@
 import {useMemo,useState} from "react";
 import type {ToolProps} from "./EditingTools";
 import {download} from "./downloads";
-import {uniqueKey} from "./reuse";
-import type {FlashcardKind, TrainingPackage} from "../src/package-model";
+import {examples,headings,locations,prepare,type Kind} from "./spreadsheet";
 
-const headings={
-  Questions:["Question","A","B","C","D","Correct","Rationale","Feedback A","Feedback B","Feedback C","Feedback D"],
-  Glossary:["Term","Definition","Origin"],
-  Cards:["Kind","Front","Back"],
-};
-type Kind=keyof typeof headings;
-
-// Read quoted CSV (including embedded line breaks) or a tab-separated copy
-// from a spreadsheet. Treat all values as text, never evaluate formulae.
-function parse(raw:string,kind:Kind){
-  const text=raw.replace(/^\uFEFF/,"").replace(/\r\n?/g,"\n").replace(/\n+$/,"");
-  if(text.length>500000) throw Error("Import up to 500,000 characters at once.");
-  const sep=text.split("\n",1)[0].includes("\t")?"\t":",";
-  const rows:string[][]=[];
-  let field="", row:string[]=[], quoted=false,closed=false;
-  for(let i=0;i<=text.length;i++){
-    const c=text[i]??"\n";
-    if(quoted){
-      if(c!=='"')field+=c;
-      else if(text[i+1]==='"'){field+='"';i++;}
-      else {quoted=false;closed=true;}
-    } else if(c===sep||c==="\n"){
-      row.push(field.trim());field="";closed=false;
-      if(row.length>headings[kind].length) throw Error("Too many columns in row "+(rows.length+1)+". Quote text containing commas.");
-      if(c==="\n"){if(row.some(Boolean))rows.push(row);row=[];}
-    } else if(c==='"'&&!field&&!closed) quoted=true;
-    else if(closed||c==='"')throw Error("Check the quotation marks in row "+(rows.length+1)+".");
-    else field+=c;
-  }
-  if(quoted) throw Error("Close the quoted field at the end of the file.");
-  if(rows.shift()?.join("|").toLowerCase()!==headings[kind].join("|").toLowerCase())throw Error("Use the "+kind+" template headings in order.");
-  if(!rows.length||rows.length>200) throw Error("Add between 1 and 200 data rows under the headings.");
-  return rows;
+function RowDetails({kind,cells}:{kind:Kind;cells:string[]}){
+  return <dl className="wt-cells">{cells.map((cell,i)=><div key={i}>
+    <dt>{headings[kind][i]}</dt><dd>{cell||<em>Leave blank — correct answer</em>}</dd>
+  </div>)}</dl>;
 }
 
-function prepare(entry:TrainingPackage,id:string,kind:Kind,raw:string){
-  const rows=parse(raw,kind);
-  const c=entry.content;
-  const stage=c.modules.find(m=>m.id===id)!;
-  const questions=[...stage.questions],glossary=[...c.glossary],flashcards=[...c.flashcards];
-  const existing=kind==="Questions"?[...c.modules.flatMap(m=>[...m.questions,...m.scenarios]),...c.supplementaryQuestions,...c.diagnosticQuestions].map(q=>q.prompt):
-    kind==="Glossary"?glossary.map(g=>g.term):flashcards.map(f=>f.front);
-  const norm=(s:string)=>s.trim().replace(/\s+/g," ").toLowerCase();
-  const seen=new Set(existing.map(norm));
-  rows.forEach((cells,i)=>{
-    function stop(reason:string):never{throw Error("Row "+(i+2)+": "+reason);}
-    if(cells.length!==headings[kind].length)stop("Check the column count.");
-    const key=kind==="Cards"?cells[1]:cells[0];
-    if(!key)stop("Complete the first text field.");
-    if(seen.has(norm(key)))stop("This term or prompt already exists. Remove the duplicate.");
-    seen.add(norm(key));
-    if(kind==="Questions"){
-      const [prompt,a,b,cc,d,correct,rationale,...optionNotes]=cells;
-      const options=[a,b,cc,d],answer="ABCD".indexOf(correct.toUpperCase());
-      if(correct.length!==1||answer<0)stop("Correct must be A, B, C or D.");
-      if(!options.every(Boolean)||new Set(options.map(norm)).size!==4)stop("Supply four different options.");
-      if(optionNotes[answer])stop("Leave the correct option’s feedback blank. Explain it in Rationale instead.");
-      if(!rationale||optionNotes.some((note,j)=>!note&&j!==answer))stop("Explain the answer and give feedback for every incorrect option.");
-      const index=questions.findIndex(q=>!q.prompt&&!q.rationale&&!q.options.some(Boolean)&&!q.optionNotes?.some(Boolean));
-      questions[index<0?questions.length:index]={id:questions[index]?.id??uniqueKey("question"),moduleId:id,prompt,options,answer,rationale,optionNotes};
-    }else if(kind==="Glossary"){
-      const [term,definition,origin]=cells;
-      if(!definition||!origin)stop("Supply a definition and origin.");
-      const index=glossary.findIndex(g=>!g.term&&!g.definition&&!g.origin&&(!g.moduleId||g.moduleId===id));
-      glossary[index<0?glossary.length:index]={term,definition,origin,moduleId:id};
-    }else {
-      const [type,front,back]=cells;
-      const k=type.toLowerCase() as FlashcardKind;
-      if(!["definition","application","discrimination"].includes(k)||!back)stop("Use definition, application or discrimination and supply the answer on the back.");
-      const index=flashcards.findIndex(f=>f.kind===k&&f.moduleId===id&&!f.front&&!f.back);
-      flashcards[index<0?flashcards.length:index]={id:flashcards[index]?.id??uniqueKey("card"),moduleId:id,kind:k,front,back};
-    }
-  });
-  const modules=c.modules.map(m=>m===stage?{...stage,questions}:m);
-  return {next:{...entry,content:{...c,modules,glossary,flashcards}},rows};
+function Instructions({kind}:{kind:Kind}){
+  return <>
+    {kind==="Questions"?<p>Write four choices in <strong>A–D</strong>. Put the answer letter in <strong>Correct</strong> and explain it in <strong>Rationale</strong>. Give feedback for the three wrong choices only. For example, if B is correct, leave <strong>Feedback B</strong> empty.</p>:
+      kind==="Glossary"?<p>Use <strong>Term</strong> for the word or phrase, <strong>Definition</strong> for its meaning and <strong>Origin</strong> for where it came from, such as a procedure or guide.</p>:
+      <p>Put the prompt on the <strong>Front</strong> and the answer on the <strong>Back</strong>. For <strong>Kind</strong>, use <strong>definition</strong> (what it means), <strong>application</strong> (how to use it) or <strong>discrimination</strong> (how to tell two ideas apart).</p>}
+    <details key={kind} className="wt-hint">
+      <summary>Show a completed example</summary>
+      <p>Each group below is one spreadsheet row, shown vertically for easy reading. The example stays out of your course.</p>
+      {examples[kind].map((cells,i)=><RowDetails key={i} kind={kind} cells={cells}/>)}
+    </details>
+  </>;
 }
 
 export function BulkImport({entry,activeId,onEdit}:ToolProps){
@@ -86,36 +27,89 @@ export function BulkImport({entry,activeId,onEdit}:ToolProps){
   const [kind,setKind]=useState<Kind>("Questions");
   const [raw,setRaw]=useState("");
   const [error,setError]=useState("");
+  const [reading,setReading]=useState(false);
+  const [fileName,setFileName]=useState("");
+  const [copied,setCopied]=useState("");
+  const section=entry.content.modules.find(m=>m.id===id);
+  const destination=section?"Section "+section.number+" · "+(section.title||"Untitled section"):"";
   const result=useMemo(()=>{
-    if(!raw)return null;
+    if(!raw.trim())return null;
     try{return prepare(entry,id,kind,raw);}
-    catch(e){return {message:(e as Error).message};}
+    catch(e){return {errors:[(e as Error).message]};}
   },[entry,id,kind,raw]);
-  return <section data-discard={raw.trim()?"Discard the spreadsheet preview? These rows have not been imported.":undefined}>
-    <p>Choose a section and content type. Use the template or paste rows with headings. Nothing changes until you choose <strong>Import checked rows</strong>.</p>
+
+  function update(value:string,name=""){
+    setError("");setRaw(value);setFileName(name);
+  }
+  async function open(file:File){
+    if(!/\.(csv|tsv)$/i.test(file.name))return setError("For an Excel workbook, copy the cells with their headings and paste below, or save as CSV UTF-8.");
+    if(file.size>500000)return setError("Choose a file up to 500 KB or paste a smaller batch of rows.");
+    if(raw.trim()&&!confirm("Replace the rows in this preview with the selected file? Your course will not change."))return;
+    setReading(true);
+    try{
+      const text=new TextDecoder("utf-8",{fatal:true}).decode(await file.arrayBuffer());
+      if(!text.trim()||text.includes("\0"))return setError("Choose a non-empty CSV UTF-8 file or paste the cells directly.");
+      update(text,file.name);
+    }catch{setError("Could not read this file as UTF-8. Copy the cells with their headings and paste below.");}
+    finally{setReading(false);}
+  }
+  async function copy(){
+    try{
+      await navigator.clipboard.writeText(headings[kind].join("\t"));
+      setCopied("Headings copied. Paste into cell A1 of a blank sheet.");
+    }catch{setCopied("Clipboard access unavailable. Download the CSV template and open it in your spreadsheet app.");}
+  }
+  return <section className="wt-import" data-discard={raw.trim()?"Discard the spreadsheet preview? These rows have not been imported.":undefined}>
+    <h4 className="wt-step">1. Choose what to add</h4>
     <div className="wt-fields">
-      <label>Import into section<select value={id} onChange={e=>setId(e.target.value)}>
-        {entry.content.modules.map(m=><option key={m.id} value={m.id}>{m.number}. {m.title}</option>)}
+      <label>Spreadsheet content<select disabled={reading} value={kind} onChange={e=>{setKind(e.target.value as Kind);setCopied("");}}>
+        {Object.keys(headings).map(k=><option key={k} value={k}>{k==="Cards"?"Review cards":k==="Glossary"?"Glossary terms":"Knowledge questions"}</option>)}
       </select></label>
-      <label>Spreadsheet content<select value={kind} onChange={e=>setKind(e.target.value as Kind)}>
-        {Object.keys(headings).map(k=><option key={k}>{k}</option>)}
+      <label>Import into section<select disabled={reading} value={id} onChange={e=>setId(e.target.value)}>
+        {entry.content.modules.map(m=><option key={m.id} value={m.id}>{m.number}. {m.title||"Untitled section"}</option>)}
       </select></label>
     </div>
-    <button className="secondary" onClick={()=>download(kind+".csv","\uFEFF"+headings[kind].join(",")+"\r\n","text/csv;charset=utf-8")}>Download CSV template</button>
-    <p>Include the headings: {headings[kind].join(", ")}. {kind==="Questions"?"Use A–D for Correct. Leave feedback for that option blank.":kind==="Cards"?"Kind: definition, application or discrimination.":"Origin identifies the source of the term."}</p>
-    <label>Open UTF-8 CSV<input type="file" accept=".csv,.tsv" onChange={async e=>{
-      const file=e.currentTarget.files?.[0]; e.currentTarget.value="";
-      if(!file)return;
-      setRaw("");setError("");
-      if(file.size>500000)return setError("Choose a file under 500 KB.");
-      try{setRaw(await file.text());}catch{setError("Could not read this file. Paste the rows instead.");}
+    <p className="wt-destination">You’ll find these in <strong>{locations[kind]}</strong>.</p>
+    <h4 className="wt-step">2. Prepare your spreadsheet</h4>
+    <p>Open the template in Excel or paste the headings into cell A1 of a blank sheet. Keep row 1 unchanged. Start in row 2, with one item per row.</p>
+    <div className="wt-actions">
+      <button className="secondary" onClick={()=>download(kind+".csv","\uFEFF"+headings[kind].join(",")+"\r\n","text/csv;charset=utf-8")}>Download CSV template</button>
+      <button className="secondary" onClick={copy}>Copy headings</button>
+    </div>
+    <div role="status">{copied}</div>
+    <Instructions kind={kind}/>
+    <h4 className="wt-step">3. Paste cells or open a file</h4>
+    <p>In Excel, select the headings and up to 200 rows beneath them. Copy and paste here. No need to upload the workbook.</p>
+    <label>Paste spreadsheet rows<textarea rows={4} spellCheck={false} disabled={reading} value={raw} onChange={e=>update(e.target.value)} placeholder={headings[kind].join(", ")}/></label>
+    <label>Or open a CSV or TSV file (UTF-8, up to 500 KB)<input type="file" disabled={reading} accept=".csv,.tsv" onChange={e=>{
+      const file=e.currentTarget.files?.[0];e.currentTarget.value="";
+      if(file)void open(file);
     }}/></label>
-    <label>Paste spreadsheet rows<textarea rows={6} value={raw} onChange={e=>{setError("");setRaw(e.target.value);}}/></label>
-    {error&&<p role="alert">{error}</p>}
-    {result&&("message" in result?<p role="alert">{result.message} Nothing added.</p>:<>
-      <p>Check {result.rows.length} {result.rows.length===1?"row":"rows"} for Section {entry.content.modules.find(m=>m.id===id)?.number}. Empty slots are filled first. Your existing text stays intact.</p>
-      <ol className="tool-scroll">{result.rows.map((row,i)=><li key={i}>{row.map((cell,j)=>cell&&<div key={j}><b>{headings[kind][j]}:</b> {cell}</div>)}</li>)}</ol>
-      <button className="primary" onClick={()=>onEdit(result.next,id)}>Import checked rows</button>
-    </>)}
+    {reading&&<p role="status">Reading file…</p>}
+    {error&&<p role="alert">{error} {raw.trim()&&<>The previous rows are still here. <button className="secondary" onClick={()=>setError("")}>Keep previous preview</button></>}</p>}
+    {fileName&&<p role="status">Loaded: {fileName}</p>}
+    {raw&&<button className="secondary" disabled={reading} onClick={()=>{if(confirm("Clear the preview rows? Your course will not change."))update("");}}>Clear rows</button>}
+    <h4 className="wt-step">4. Check before importing</h4>
+    {!result?<p>Your preview will appear here. Nothing is added until you choose <strong>Import checked rows</strong>.</p>:
+      result.errors?<div role="alert"><strong>Nothing imported. Correct the rows above or paste again.</strong>
+        <ul>{result.errors.slice(0,8).map((msg,i)=><li key={i}>{msg}</li>)}</ul>
+        {result.errors.length>8&&<p>{result.errors.length-8} more rows need attention. Fix the first group to see the rest.</p>}
+      </div>:<>
+        <div className="wt-destination" role="status">
+          <strong>{result.rows.length} {result.rows.length===1?"row":"rows"} ready · {destination}</strong>
+          <p>{locations[kind]} · Fill {result.filled} empty {result.filled===1?"space":"spaces"} and add {result.rows.length-result.filled} new. Existing text stays intact.</p>
+        </div>
+        <div className="tool-scroll" role="region" aria-label="Rows to import" tabIndex={0}>
+          {result.rows.map(({cells,number},i)=><details key={number} open={i===0}>
+            <summary>Row {number} · {cells[kind==="Cards"?1:0]}</summary>
+            <RowDetails kind={kind} cells={cells}/>
+          </details>)}
+        </div>
+        <p>Import opens the first item for checking. Undo reverses the batch, but does not restore release confirmations.</p>
+        <button className="primary" disabled={reading||!!error} onClick={()=>onEdit(result.next,id,{
+          area:kind==="Questions"?"stages":"supports",targetId:result.firstTarget,
+          message:"Imported "+result.rows.length+(result.rows.length===1?" row":" rows")+" into "+destination+" · "+locations[kind]+". Check the first item below. Undo reverses this batch."
+        })}>Import checked rows</button>
+      </>}
   </section>;
 }
